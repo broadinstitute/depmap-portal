@@ -13,7 +13,6 @@ export {
 } from "./src/url";
 
 export {
-  getCategoryToColor,
   getDefaultColor,
   getHighlightArrayOrDefault,
   getHighlightLineColor,
