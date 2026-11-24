@@ -23,12 +23,11 @@ class Thresholds:
     cor_pairs: Optional[pd.DataFrame] = None
 
 
-def read_cor_pairs(filename, in_hdf5_0_df, in_hdf5_1_df) -> pd.DataFrame:
-    cor_pairs = pd.read_csv(filename, dtype=str)
+def validate_cor_pairs(cor_pairs, in_hdf5_0_df, in_hdf5_1_df) -> None:
     assert list(cor_pairs.columns) == [
         "feature_1",
         "feature_2",
-    ], f"Expected columns feature_1, feature_2 in {filename} but found {list(cor_pairs.columns)}"
+    ], f"Expected columns feature_1, feature_2 but found {list(cor_pairs.columns)}"
 
     missing_1 = set(cor_pairs["feature_1"]) - set(in_hdf5_0_df.columns)
     assert (
@@ -39,7 +38,43 @@ def read_cor_pairs(filename, in_hdf5_0_df, in_hdf5_1_df) -> pd.DataFrame:
         len(missing_2) == 0
     ), f"{len(missing_2)} feature_2 values are not columns of the second matrix, e.g. {sorted(missing_2)[:5]}"
 
-    return cor_pairs
+
+def _get_symbol_to_id(feature_names) -> dict:
+    # given labels of the form "SYMBOL (entrez_id)" returns a map of symbol -> entrez_id
+    regex = re.compile("(\\S+)\\s+\\(([A-Z0-9-]+)\\)")
+    symbol_to_id = {}
+    for name in feature_names:
+        m = regex.match(name)
+        if m:
+            symbol_to_id[m.group(1)] = m.group(2)
+    return symbol_to_id
+
+
+def build_target_cor_pairs(
+    compound_metadata: pd.DataFrame, symbol_to_id: dict, compound_ids, gene_ids
+) -> pd.DataFrame:
+    """
+    Creates a table with columns feature_1, feature_2 containing a row for each
+    (compound ID, entrez ID of one of its targets). Only compounds in `compound_ids` and
+    genes in `gene_ids` are included, as those are the only ones with data.
+    """
+    compound_ids = set(compound_ids)
+    gene_ids = set(gene_ids)
+    pairs = set()
+    for compound_id, targets in zip(
+        compound_metadata["CompoundID"], compound_metadata["GeneSymbolOfTargets"]
+    ):
+        if compound_id not in compound_ids or not isinstance(targets, str):
+            continue
+        for symbol in targets.split(";"):
+            gene_id = symbol_to_id.get(symbol.strip())
+            if gene_id is None:
+                print(
+                    f"Warning: Could not find target {repr(symbol.strip())} of compound {compound_id} in gene matrix"
+                )
+            elif gene_id in gene_ids:
+                pairs.add((compound_id, gene_id))
+    return pd.DataFrame(sorted(pairs), columns=["feature_1", "feature_2"], dtype=str)
 
 
 def _reindex_matrix(mat, given_ids):
@@ -179,7 +214,7 @@ def _get_paren_values(feature_names: str) -> List[str]:
     return [_lookup(x) for x in feature_names]
 
 
-def read_parameters(filename):
+def read_parameters(filename, correlate_with_targets=False):
     tc = taigapy.create_taiga_client_v3()
 
     with open(filename, "rt") as fd:
@@ -192,10 +227,27 @@ def read_parameters(filename):
                 new_parameters[k[len(prefix) :]] = v
         return new_parameters
 
+    a_params = _subset_params("a_", parameters)
+    b_params = _subset_params("b_", parameters)
+
+    if correlate_with_targets:
+        assert a_params["feature_id_format"] == "compound"
+        assert b_params["feature_id_format"] == "gene"
+
     a_mat = tc.get(parameters["a_taiga_id"])
-    a_mat = map_to_given_ids(a_mat, _subset_params("a_", parameters))
+    a_mat = map_to_given_ids(a_mat, a_params)
     b_mat = tc.get(parameters["b_taiga_id"])
-    b_mat = map_to_given_ids(b_mat, _subset_params("b_", parameters))
+    # the symbol -> entrez ID mapping is only available before columns are renamed to given ids
+    b_symbol_to_id = _get_symbol_to_id(b_mat.columns)
+    b_mat = map_to_given_ids(b_mat, b_params)
+
+    cor_pairs = None
+    if correlate_with_targets:
+        compound_metadata = tc.get(parameters["compounds_taiga_id"])
+        cor_pairs = build_target_cor_pairs(
+            compound_metadata, b_symbol_to_id, a_mat.columns, b_mat.columns
+        )
+        validate_cor_pairs(cor_pairs, a_mat, b_mat)
 
     return (
         a_mat,
@@ -204,6 +256,7 @@ def read_parameters(filename):
         b_mat,
         parameters["b_given_id"],
         parameters["b_taiga_id"],
+        cor_pairs,
     )
 
 
@@ -291,9 +344,11 @@ def main():
     parser.add_argument("--maxqvalue", type=float, default=0.1)
     parser.add_argument("--limit-per-sign", type=int, default=25, dest="limit_per_sign")
     parser.add_argument(
-        "--cor-pairs",
-        dest="cor_pairs",
-        help="Optional csv with columns feature_1, feature_2. If given, only correlations between these pairs are kept",
+        "--correlate-with-targets",
+        dest="correlate_with_targets",
+        action="store_true",
+        default=False,
+        help="Only compute correlations between each compound (matrix a) and its gene targets (matrix b)",
     )
     parser.add_argument("output_file")
 
@@ -306,11 +361,22 @@ def main():
         in_hdf5_1_df,
         label_1,
         taiga_id_1,
-    ) = read_parameters(args.input_json)
+        cor_pairs,
+    ) = read_parameters(args.input_json, args.correlate_with_targets)
 
-    cor_pairs = None
-    if args.cor_pairs:
-        cor_pairs = read_cor_pairs(args.cor_pairs, in_hdf5_0_df, in_hdf5_1_df)
+    thresholds = Thresholds(
+        args.batchsize,
+        args.limit,
+        args.minsamples,
+        args.limit_per_sign,
+        args.maxqvalue,
+        cor_pairs,
+    )
+    if args.correlate_with_targets:
+        # we want every compound + target pair, regardless of rank or qvalue
+        thresholds.limit = float("inf")
+        thresholds.limit_per_sign = float("inf")
+        thresholds.max_qvalue = float("inf")
 
     compute_cor_table(
         in_hdf5_0_df,
@@ -320,14 +386,7 @@ def main():
         label_1,
         taiga_id_1,
         args.output_file,
-        Thresholds(
-            args.batchsize,
-            args.limit,
-            args.minsamples,
-            args.limit_per_sign,
-            args.maxqvalue,
-            cor_pairs,
-        ),
+        thresholds,
     )
 
 

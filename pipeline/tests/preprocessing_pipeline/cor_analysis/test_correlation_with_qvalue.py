@@ -288,25 +288,47 @@ def test_compute_cor_table_with_cor_pairs_writes_only_requested(tmp_path):
     assert rows[0]["cor"] == pytest.approx(df_0["B"].corr(df_1["Y"]), abs=1e-5)
 
 
-def test_read_cor_pairs(tmp_path):
+def test_validate_cor_pairs():
     df_0, df_1 = _make_pair_test_matrices()
 
-    def write(text):
-        path = tmp_path / "pairs.csv"
-        path.write_text(text)
-        return str(path)
+    def pairs(f1, f2):
+        return pd.DataFrame({"feature_1": [f1], "feature_2": [f2]})
 
-    result = cwq.read_cor_pairs(write("feature_1,feature_2\nA,W\nB,Z\n"), df_0, df_1)
-    assert result.to_dict("records") == [
-        {"feature_1": "A", "feature_2": "W"},
-        {"feature_1": "B", "feature_2": "Z"},
-    ]
+    cwq.validate_cor_pairs(pairs("A", "W"), df_0, df_1)
 
     with pytest.raises(AssertionError, match="Expected columns"):
-        cwq.read_cor_pairs(write("a,b\nA,W\n"), df_0, df_1)
+        cwq.validate_cor_pairs(
+            pairs("A", "W").rename(columns={"feature_2": "x"}), df_0, df_1
+        )
     # feature_1 must come from the first matrix
     with pytest.raises(AssertionError, match="feature_1"):
-        cwq.read_cor_pairs(write("feature_1,feature_2\nW,W\n"), df_0, df_1)
+        cwq.validate_cor_pairs(pairs("W", "W"), df_0, df_1)
     # feature_2 must come from the second matrix
     with pytest.raises(AssertionError, match="feature_2"):
-        cwq.read_cor_pairs(write("feature_1,feature_2\nA,A\n"), df_0, df_1)
+        cwq.validate_cor_pairs(pairs("A", "A"), df_0, df_1)
+
+
+def test_build_target_cor_pairs():
+    symbol_to_id = cwq._get_symbol_to_id(
+        ["BRAF (673)", "EGFR (1956)", "KRAS (3845)", "metadata_col"]
+    )
+    assert symbol_to_id == {"BRAF": "673", "EGFR": "1956", "KRAS": "3845"}
+
+    compound_metadata = pd.DataFrame(
+        {
+            "CompoundID": ["DPC-1", "DPC-2", "DPC-3", "DPC-4"],
+            "GeneSymbolOfTargets": ["BRAF;EGFR", "KRAS;UNKNOWN", None, "BRAF"],
+        }
+    )
+
+    pairs = cwq.build_target_cor_pairs(
+        compound_metadata,
+        symbol_to_id,
+        compound_ids=["DPC-1", "DPC-2", "DPC-3"],  # DPC-4 has no data
+        gene_ids=["673", "3845"],  # EGFR has no data
+    )
+
+    assert pairs.to_dict("records") == [
+        {"feature_1": "DPC-1", "feature_2": "673"},
+        {"feature_1": "DPC-2", "feature_2": "3845"},
+    ]
