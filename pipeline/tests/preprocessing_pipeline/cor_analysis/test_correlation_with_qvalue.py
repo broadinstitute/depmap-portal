@@ -209,3 +209,104 @@ def test_small_end_to_end(tmp_path):
     assert rows[0]["dataset_given_id_1"] == "Y"
     assert rows[0]["cor"] == pytest.approx(1.0, abs=1e-5)
     assert rows[1]["cor"] == pytest.approx(0.0, abs=1e-5)
+
+
+def _make_pair_test_matrices():
+    rng = np.random.default_rng(1)
+    index = [f"ACH-{i}" for i in range(20)]
+    df_0 = pd.DataFrame(
+        rng.normal(size=(20, 4)), index=index, columns=["A", "B", "C", "D"]
+    )
+    df_1 = pd.DataFrame(
+        rng.normal(size=(20, 4)), index=index, columns=["W", "X", "Y", "Z"]
+    )
+    return df_0, df_1
+
+
+def _all_pass_thresholds(cor_pairs=None):
+    return cwq.Thresholds(
+        batch_size=2,
+        limit=100,
+        minsamples=5,
+        limit_per_sign=100,
+        max_qvalue=100,
+        cor_pairs=cor_pairs,
+    )
+
+
+def test_compute_cor_table_with_cor_pairs():
+    df_0, df_1 = _make_pair_test_matrices()
+    cor_pairs = pd.DataFrame(
+        {"feature_1": ["A", "A", "C"], "feature_2": ["X", "Z", "X"]}
+    )
+
+    out_0, out_1, cor_df = cwq._compute_cor_table(
+        df_0, df_1, _all_pass_thresholds(cor_pairs)
+    )
+
+    # matrices are restricted to the columns that can appear in a pair
+    assert list(out_0.columns) == ["A", "C"]
+    assert list(out_1.columns) == ["X", "Z"]
+
+    # only the requested pairs survive (note: ("C", "Z") is dropped)
+    found = {
+        (out_0.columns[r.dim_0], out_1.columns[r.dim_1]): r.cor
+        for r in cor_df.itertuples()
+    }
+    assert set(found) == {("A", "X"), ("A", "Z"), ("C", "X")}
+
+    # and the correlations match the unrestricted computation
+    _, full_1, full_df = cwq._compute_cor_table(df_0, df_1, _all_pass_thresholds())
+    assert len(full_df) == 16
+    for (f0, f1), cor in found.items():
+        expected = df_0[f0].corr(df_1[f1])
+        assert cor == pytest.approx(expected)
+
+
+def test_compute_cor_table_with_cor_pairs_writes_only_requested(tmp_path):
+    from packed_cor_tables import read_cor_for_given_id
+
+    df_0, df_1 = _make_pair_test_matrices()
+    cor_pairs = pd.DataFrame({"feature_1": ["B"], "feature_2": ["Y"]})
+    output_file = str(tmp_path / "out.sqlite3")
+
+    cwq.compute_cor_table(
+        df_0,
+        "X",
+        "taiga-x",
+        df_1,
+        "Y",
+        "taiga-y",
+        output_file,
+        _all_pass_thresholds(cor_pairs),
+    )
+
+    rows = read_cor_for_given_id(output_file, "B").to_dict("records")
+    assert [(r["feature_given_id_0"], r["feature_given_id_1"]) for r in rows] == [
+        ("B", "Y")
+    ]
+    assert rows[0]["cor"] == pytest.approx(df_0["B"].corr(df_1["Y"]), abs=1e-5)
+
+
+def test_read_cor_pairs(tmp_path):
+    df_0, df_1 = _make_pair_test_matrices()
+
+    def write(text):
+        path = tmp_path / "pairs.csv"
+        path.write_text(text)
+        return str(path)
+
+    result = cwq.read_cor_pairs(write("feature_1,feature_2\nA,W\nB,Z\n"), df_0, df_1)
+    assert result.to_dict("records") == [
+        {"feature_1": "A", "feature_2": "W"},
+        {"feature_1": "B", "feature_2": "Z"},
+    ]
+
+    with pytest.raises(AssertionError, match="Expected columns"):
+        cwq.read_cor_pairs(write("a,b\nA,W\n"), df_0, df_1)
+    # feature_1 must come from the first matrix
+    with pytest.raises(AssertionError, match="feature_1"):
+        cwq.read_cor_pairs(write("feature_1,feature_2\nW,W\n"), df_0, df_1)
+    # feature_2 must come from the second matrix
+    with pytest.raises(AssertionError, match="feature_2"):
+        cwq.read_cor_pairs(write("feature_1,feature_2\nA,A\n"), df_0, df_1)

@@ -6,7 +6,7 @@ from tqdm import tqdm
 from dataclasses import dataclass
 from packed_cor_tables import write_cor_df, InputMatrixDesc, read_cor_for_given_id
 import json
-from typing import List
+from typing import List, Optional
 import re
 from scipy import stats
 
@@ -18,6 +18,28 @@ class Thresholds:
     minsamples: int
     limit_per_sign: int
     max_qvalue: float
+    # optional table with columns feature_1, feature_2. If set, only correlations
+    # between the listed (column of matrix 0, column of matrix 1) pairs are kept
+    cor_pairs: Optional[pd.DataFrame] = None
+
+
+def read_cor_pairs(filename, in_hdf5_0_df, in_hdf5_1_df) -> pd.DataFrame:
+    cor_pairs = pd.read_csv(filename, dtype=str)
+    assert list(cor_pairs.columns) == [
+        "feature_1",
+        "feature_2",
+    ], f"Expected columns feature_1, feature_2 in {filename} but found {list(cor_pairs.columns)}"
+
+    missing_1 = set(cor_pairs["feature_1"]) - set(in_hdf5_0_df.columns)
+    assert (
+        len(missing_1) == 0
+    ), f"{len(missing_1)} feature_1 values are not columns of the first matrix, e.g. {sorted(missing_1)[:5]}"
+    missing_2 = set(cor_pairs["feature_2"]) - set(in_hdf5_1_df.columns)
+    assert (
+        len(missing_2) == 0
+    ), f"{len(missing_2)} feature_2 values are not columns of the second matrix, e.g. {sorted(missing_2)[:5]}"
+
+    return cor_pairs
 
 
 def _reindex_matrix(mat, given_ids):
@@ -198,7 +220,32 @@ def _compute_cor_table(in_hdf5_0_df, in_hdf5_1_df, thresholds: Thresholds):
     # if we don't have a lot of samples shared, something is wrong
     assert len(in_hdf5_0_df) > thresholds.minsamples
     assert len(in_hdf5_1_df) == len(in_hdf5_0_df)
+
+    cor_pairs = thresholds.cor_pairs
+    if cor_pairs is not None:
+        # only keep columns which could possibly appear in one of the requested pairs
+        in_hdf5_0_df = in_hdf5_0_df.loc[
+            :, in_hdf5_0_df.columns.isin(cor_pairs["feature_1"])
+        ]
+        in_hdf5_1_df = in_hdf5_1_df.loc[
+            :, in_hdf5_1_df.columns.isin(cor_pairs["feature_2"])
+        ]
+
     correlations_df = create_correlations_df(in_hdf5_0_df, in_hdf5_1_df, thresholds)
+
+    if cor_pairs is not None:
+        # drop correlations between pairs which weren't requested
+        pair_index = pd.MultiIndex.from_frame(
+            cor_pairs[["feature_1", "feature_2"]].drop_duplicates()
+        )
+        correlation_pairs = pd.MultiIndex.from_arrays(
+            [
+                in_hdf5_0_df.columns[correlations_df["dim_0"].values],
+                in_hdf5_1_df.columns[correlations_df["dim_1"].values],
+            ]
+        )
+        correlations_df = correlations_df[correlation_pairs.isin(pair_index)]
+
     # A qvalue of exactly 0 (p-value underflow for near-perfect correlations) is expected
     # and intentionally becomes -inf, so don't warn about the divide by zero.
     with np.errstate(divide="ignore"):
@@ -243,6 +290,11 @@ def main():
     parser.add_argument("--limit", type=int, default=250)
     parser.add_argument("--maxqvalue", type=float, default=0.1)
     parser.add_argument("--limit-per-sign", type=int, default=25, dest="limit_per_sign")
+    parser.add_argument(
+        "--cor-pairs",
+        dest="cor_pairs",
+        help="Optional csv with columns feature_1, feature_2. If given, only correlations between these pairs are kept",
+    )
     parser.add_argument("output_file")
 
     args = parser.parse_args()
@@ -255,6 +307,10 @@ def main():
         label_1,
         taiga_id_1,
     ) = read_parameters(args.input_json)
+
+    cor_pairs = None
+    if args.cor_pairs:
+        cor_pairs = read_cor_pairs(args.cor_pairs, in_hdf5_0_df, in_hdf5_1_df)
 
     compute_cor_table(
         in_hdf5_0_df,
@@ -270,6 +326,7 @@ def main():
             args.minsamples,
             args.limit_per_sign,
             args.maxqvalue,
+            cor_pairs,
         ),
     )
 
