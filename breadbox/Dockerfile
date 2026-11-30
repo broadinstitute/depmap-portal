@@ -54,12 +54,13 @@ WORKDIR /install/breadbox
 RUN test -f /install/breadbox/breadbox/static/plot-data/plot-data.js || \
     (echo "breadbox/static/plot-data/plot-data.js is missing: run 'yarn build:embed' in frontend/ before building the image" >&2; exit 1)
 
-# Install dependencies:
 RUN pip install poetry==2.2.1
-# Ensure that when packages are installed with Poetry a virtual environment is NOT created first. 
-# You’re already in a virtual environment by using a docker image
-RUN poetry config virtualenvs.create false
+# Don't install into Poetry's own environment (virtualenvs.create false): breadbox depends on
+# virtualenv (via pre-commit) at a different version than Poetry, so Poetry would replace its own
+# virtualenv mid-install and fail while building sdists such as sqlitedict.
+ENV POETRY_VIRTUALENVS_IN_PROJECT=true
+ENV PATH=/install/breadbox/.venv/bin:$PATH
 RUN poetry install
 
 # Expose Poetry-installed console scripts (e.g. pypatch-and-run) via /usr/local/bin
-RUN ln -s $PYENV_ROOT/versions/${PYTHON_VERSION}/bin/* /usr/local/bin/
+RUN ln -sf /install/breadbox/.venv/bin/* /usr/local/bin/
