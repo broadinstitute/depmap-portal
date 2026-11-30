@@ -1,17 +1,19 @@
 export interface ReleaseFile {
   id: string;
-  filename: string;
+  file_name: string;
+  is_main_file: boolean;
   datatypes?: string[];
-  size?: number;
+  size?: string;
   description?: string;
-  download_url?: string;
+  bucket_url?: string;
+  version?: number;
 }
 
 export interface ReleaseVersion {
   id?: string;
   release_name: string;
   version_name: string;
-  release_date?: string;
+  version_date?: string;
   description?: string;
   files?: ReleaseFile[];
 }
@@ -22,4 +24,8 @@ export interface GetReleaseVersionsParams {
   start_date?: string;
   end_date?: string;
   release_name?: string;
+}
+
+export interface GetReleaseVersionParams {
+  include_files?: boolean;
 }
