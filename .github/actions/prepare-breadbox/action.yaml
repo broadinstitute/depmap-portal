@@ -23,7 +23,7 @@ runs:
     - name: "Install and configure Poetry"
       shell: bash
       run: |
-        pipx install --python "${{ steps.setup-python.outputs.python-path }}" poetry==1.8.2
+        pipx install --python "${{ steps.setup-python.outputs.python-path }}" poetry==2.2.1
         poetry config virtualenvs.create true
         poetry config virtualenvs.in-project true
 

@@ -55,7 +55,7 @@ RUN test -f /install/breadbox/breadbox/static/plot-data/plot-data.js || \
     (echo "breadbox/static/plot-data/plot-data.js is missing: run 'yarn build:embed' in frontend/ before building the image" >&2; exit 1)
 
 # Install dependencies:
-RUN pip install poetry==1.8.5
+RUN pip install poetry==2.2.1
 # Ensure that when packages are installed with Poetry a virtual environment is NOT created first. 
 # You’re already in a virtual environment by using a docker image
 RUN poetry config virtualenvs.create false
