@@ -364,27 +364,6 @@ def load_interactive_db_data():
             DependencyDataset.DependencyEnum.Avana, avana_metadata, PUBLIC_ACCESS_GROUP,
         )
 
-        biomarker_datasets = {
-            # BiomarkerDataset.BiomarkerEnum.rppa: {"taiga_id": "test-taiga-id.1",},
-            BiomarkerDataset.BiomarkerEnum.mutations_prioritized: {
-                "taiga_id": "test-taiga-id.1",
-            },
-        }
-
-        for biomarker_enum, biomarker_dataset_metadata in biomarker_datasets.items():
-            biomarker_dataset_metadata.update(asdict(DATASET_METADATA[biomarker_enum]))
-            file_path = os.path.join(
-                current_app.config["LOADER_DATA_DIR"],
-                "dataset",
-                biomarker_enum.name + ".hdf5",
-            )
-            dataset_loader.load_biomarker_dataset(
-                biomarker_enum,
-                biomarker_dataset_metadata,
-                file_path,
-                PUBLIC_ACCESS_GROUP,
-            )
-
         from depmap.settings.settings import id_to_sample_dir_path
 
         for taiga_id in current_app.config["GET_NONSTANDARD_DATASETS"]():

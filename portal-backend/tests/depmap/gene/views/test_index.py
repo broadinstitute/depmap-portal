@@ -163,5 +163,5 @@ def test_format_gene_summary(empty_db_mock_downloads):
     empty_db_mock_downloads.session.flush()
 
     summary = format_gene_summary(gene, [dep_dataset])
-    for param in {"color=mutation", "size_biom_enum_name=expression"}:
+    for param in {"color=none", "size_biom_enum_name=expression"}:
         assert param in summary["ajax_url"]

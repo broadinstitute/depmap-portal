@@ -3,7 +3,7 @@ import pandas as pd
 import pytest
 from numpy import isnan
 
-from depmap.dataset.models import TabularDataset, BiomarkerDataset, DependencyDataset
+from depmap.dataset.models import TabularDataset, DependencyDataset
 from depmap.cell_line.models import CellLine
 from depmap.interactive import interactive_utils
 from depmap.interactive.config.categories import CategoryConfig
@@ -53,8 +53,6 @@ def config(request):
 @pytest.mark.parametrize(
     "dataset_id, row_name, is_valid",
     [
-        (BiomarkerDataset.BiomarkerEnum.mutations_prioritized.name, "MAP4K4", True),
-        (BiomarkerDataset.BiomarkerEnum.mutations_prioritized.name, "TRIL", False),
         ("context", "LUNG", True),
         ("context", "MAP4K4", False),
         ("lineage", "all", True),
@@ -136,13 +134,6 @@ def test_get_row_of_values(interactive_db_mock_downloads):
     assert interactive_utils.get_row_of_values(
         custom_cell_line_group_dataset_id, custom_cell_line_group_feature
     ).equals(expected_custom_cell_lines_series)
-
-    expected_mutations_in_series = ["Other", "Other non-conserving", "Damaging"]
-    result_mutation_series = interactive_utils.get_row_of_values(
-        BiomarkerDataset.BiomarkerEnum.mutations_prioritized.name,
-        mutations_dataset_feature,
-    )
-    assert all(x in result_mutation_series.values for x in expected_mutations_in_series)
 
     expected_lineage_series = pd.Series(
         [

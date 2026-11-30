@@ -701,19 +701,6 @@ def _load_real_data(
                     )
                     raise  # continue with the exception
 
-    # This goes after biomarker dataset is loaded since the hdf5 files and matrix are also created then
-    log.info(f"Adding mutation priority matrix")
-    with checkpoint("mutations-prioritized") as needed:
-        if needed:
-            try:
-                dataset_loader.load_mutations_prioritized_biomarker_dataset(
-                    current_app.config["WEBAPP_DATA_DIR"],
-                    taiga_id_loader.create_derived_taiga_id(),
-                )
-            except:
-                log.error("create_mutation_priority threw exception")
-                raise  # continue with the exception
-
     # this goes after the loads of all Datasets and TabularDatasets, and loading taiga alias, but as early as possible to fail earlier
     log.info("Checking dataset versions")
     db.session.commit()
@@ -1106,13 +1093,6 @@ def load_sample_data(
             dataset_loader.load_biomarker_dataset(
                 dataset_enum, dataset_metadata, file_path, PUBLIC_ACCESS_GROUP
             )
-
-        # This goes after biomarker dataset is loaded since the hdf5 files and matrix are also created then
-        log.info(f"Adding mutation priority matrix")
-        data_dir = current_app.config["LOADER_DATA_DIR"]
-        dataset_loader.load_mutations_prioritized_biomarker_dataset(
-            data_dir, "placeholder-taiga-id.1"
-        )
 
         # this goes after the loads of all Datasets and TabularDatasets, but as early as possible to fail earlier
         log.info("Checking dataset versions")

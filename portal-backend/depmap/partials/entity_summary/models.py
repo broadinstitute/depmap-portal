@@ -6,9 +6,8 @@ from typing import Any
 from depmap import data_access
 from depmap.enums import DataTypeEnum
 from depmap.entity.models import Entity
-from depmap.dataset.models import Dataset, BiomarkerDataset
+from depmap.dataset.models import Dataset
 from depmap.cell_line.models import CellLine
-from depmap.utilities import color_utils
 from depmap.compound import legacy_utils
 
 
@@ -21,24 +20,6 @@ expression_to_size = (
 class EntitySummaryLegend:
     def __init__(self, legend):
         self.legend = legend
-
-
-class EntitySummaryMutationLegend(EntitySummaryLegend):
-    def __init__(self, color_nums):
-        """
-        :param color_nums: List of mutation nums to show on legend 
-        """
-        legend = [
-            EntitySummaryMutationLegend.format_legend_entry(num) for num in color_nums
-        ]
-        super().__init__(legend)
-
-    @staticmethod
-    def format_legend_entry(mutation_num):
-        return {
-            "color": mutation_num,
-            "label": color_utils.rna_mutations_color_num_to_category(mutation_num),
-        }
 
 
 class EntitySummaryExpressionLegend(EntitySummaryLegend):
@@ -123,7 +104,7 @@ def legacy_dataset_contains_entity(legacy_dataset_enum, entity_id: int):
 
 
 def get_download_data(
-    dataset_id: str, entity: Entity, size_dataset_enum, color_dataset_id,
+    dataset_id: str, entity: Entity, size_dataset_enum,
 ):
     """
     Returns the dataframe for the dependency data.
@@ -158,13 +139,6 @@ def get_download_data(
                 ).display_name,
             }
         )
-
-    if color_dataset_id:
-        df, _ = integrate_color_data(df, {}, color_dataset_id, entity.label)
-        df["mutation_num"] = df["mutation_num"].map(
-            lambda x: color_utils.rna_mutations_color_num_to_category(x)
-        )
-        df.rename(columns={"mutation_num": color_dataset_id.title()}, inplace=True)
 
     display_name = data_access.get_dataset_label(dataset_id)
     df.rename(
@@ -299,40 +273,6 @@ def integrate_size_and_label_data(
             ),
             axis=1,
         )
-
-    return df, legend
-
-
-def integrate_color_data(df, legend, color, label):
-    if color == BiomarkerDataset.BiomarkerEnum.mutations_prioritized.name:
-        if BiomarkerDataset.has_entity(
-            BiomarkerDataset.BiomarkerEnum.mutations_prioritized.name,
-            entity=label,
-            by_label=True,
-        ):
-            mutations = color_utils.get_gene_mutation_colors(label=label)
-            all_colors = color_utils.get_all_mutation_colors_except_0()
-            df = pd.merge(
-                df,
-                mutations.to_frame("mutation_num"),
-                how="left",
-                left_index=True,
-                right_index=True,
-            )
-
-            df["mutation_num"].fillna(0, inplace=True)
-            if len(mutations) > 0:
-                df = df.sort_values(
-                    ["mutation_num"]
-                )  # sort by color number ascending, then use a stable sort later
-                legend["mutation"] = EntitySummaryMutationLegend(
-                    sorted(all_colors, reverse=True)
-                ).legend
-                # the above is fine because we don't include highlights in the legend color
-        else:
-            df["mutation_num"] = 0
-    else:
-        df["mutation_num"] = 0
 
     return df, legend
 

@@ -111,12 +111,6 @@ DATASET_METADATA: Dict[
         data_type=DataTypeEnum.mutations,
         global_priority=8,
     ),
-    BiomarkerEnum.mutations_prioritized: DatasetLabel(
-        display_name="Prioritized Mutations",
-        units="Has Prioritized Mutation",
-        s3_json_name="",  # Not uploaded to s3
-        data_type=DataTypeEnum.mutations,
-    ),
     BiomarkerEnum.fusions: DatasetLabel(
         display_name="Fusions (one-hot encoded)",
         units="Has genes fused",

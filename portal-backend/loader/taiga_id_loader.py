@@ -80,7 +80,7 @@ def _ensure_canonical_id_stored(taiga_id: str):
     canonical_taiga_id = TaigaAlias.get_canonical_taiga_id(taiga_id, must=False)
     if canonical_taiga_id is None:
         # Check if derived fake taiga id before querying taiga to bypass checking within Taiga if it is canonical.
-        # NOTE: This should only be for datasets we've created within the portal such as mutations_prioritized
+        # NOTE: This should only be for datasets we've created within the portal (none currently)
         if taiga_id.startswith("derived-data:"):
             canonical_taiga_id = taiga_id
         else:

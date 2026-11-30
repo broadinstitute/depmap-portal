@@ -1,9 +1,6 @@
 import csv
-import os
-import tempfile
 from depmap.context.models_new import SubtypeContextEntity
-from flask import current_app
-from depmap.enums import BiomarkerEnum, DataTypeEnum, TabularEnum
+from depmap.enums import DataTypeEnum, TabularEnum
 from depmap.cell_line.models import CellLine
 from depmap.database import db
 from depmap.dataset.models import (
@@ -28,14 +25,10 @@ from depmap.utilities.caching import LazyCache
 from depmap.utilities.bulk_load import batch_load_from_generator
 from depmap.utilities.models import log_data_issue
 from depmap.utilities import hdf5_utils, settings_utils
-from depmap.settings.shared import DATASET_METADATA, DatasetLabel
-from depmap.utilities.hdf5_utils import df_to_hdf5, read_hdf5
-from depmap.access_control import PUBLIC_ACCESS_GROUP
+from depmap.settings.shared import DATASET_METADATA
 from depmap.oncokb_version.models import OncokbDatasetVersionDate
 
 import pandas as pd
-from collections import OrderedDict
-from dataclasses import asdict
 
 GENERIC_ENTITY_BIOMARKER_ENUMS = [
     BiomarkerDataset.BiomarkerEnum.fusions,
@@ -384,104 +377,6 @@ def load_oncokb_dataset_version_date(filename):
     date = df["date"].iloc[-1]
     dataset_version_date = OncokbDatasetVersionDate(version=version, date=date,)
     db.session.add(dataset_version_date)
-
-
-def get_matrix_hdf5_path(source_dir, biomarker_name):
-    """
-    Get the file path that contains the matrix hdf5 file
-    """
-    if source_dir == current_app.config["LOADER_DATA_DIR"]:
-        file_path = os.path.join(source_dir, "dataset", biomarker_name + ".hdf5")
-    else:
-        dataset = Dataset.get_dataset_by_name(biomarker_name)
-        if dataset is None:
-            return None
-        file_path = dataset.matrix.file_path
-    return os.path.join(source_dir, file_path)
-
-
-from depmap.interactive.config.categories import (
-    OTHER_CONSERVING_INDEX,
-    OTHER_NON_CONSERVING_INDEX,
-    DAMAGING_INDEX,
-    HOTSPOT_INDEX,
-)
-
-
-def create_mutation_priority(mutation_categories_with_filepath):
-    priority = OrderedDict(
-        [
-            (BiomarkerEnum.mutations_damaging.name, DAMAGING_INDEX),
-            (BiomarkerEnum.mutations_hotspot.name, HOTSPOT_INDEX),
-        ]
-    )
-
-    features = set()
-    cell_lines = set()
-    mutations_map = {}
-
-    for mutation_category in mutation_categories_with_filepath:
-        hdf5_path = mutation_categories_with_filepath[mutation_category]
-        if hdf5_path is None:
-            continue
-
-        mutations_df = read_hdf5(hdf5_path)
-        # Set of all features and cell lines from all mutation types
-        features = set.union(features, mutations_df.index)
-        cell_lines = set.union(cell_lines, mutations_df.columns)
-        # create a Series object of filtered existing mutation for each mutation type
-        mutations_stack = mutations_df.stack()
-        mutations_series = mutations_stack[mutations_stack.apply(lambda val: val != 0)]
-        mutations_map[mutation_category] = mutations_series
-
-    # Init new mutatations df
-    mutations_priority_df = pd.DataFrame(
-        0, index=list(features), columns=list(cell_lines)
-    )
-    # Looping in order of priority sorted lowest to highest so the highest priority is final assignment
-    # when there are more than one mutations for each feature/cell line pair
-    for category in priority:
-        if category not in mutations_map or mutations_map[category] is None:
-            print(f"No matrix for {category}. Skipping")
-            continue
-
-        for feature, cell_line in mutations_map[category].index:
-            mutations_priority_df.loc[feature][cell_line] = priority[category]
-    mutations_priority_df = mutations_priority_df.astype(int)
-    mutations_priority_df = mutations_priority_df.sort_index(axis=0).sort_index(axis=1)
-    return mutations_priority_df
-
-
-def load_mutations_prioritized_biomarker_dataset(source_dir, derived_taiga_id):
-    mutations_bool_file_path = {}
-    mutations_biomarkers = [
-        BiomarkerEnum.mutations_hotspot,
-        BiomarkerEnum.mutations_damaging,
-        BiomarkerEnum.mutations_driver,
-    ]
-
-    # Get matrix file path for each mutation type and create aggregated matrix with priority
-    for mutations_biomarker in mutations_biomarkers:
-        mutations_bool_file_path[mutations_biomarker.name] = get_matrix_hdf5_path(
-            source_dir, mutations_biomarker.name
-        )
-    mutations_prioritized_df = create_mutation_priority(mutations_bool_file_path)
-    # Write df to temporary file location. Create matrix and load as biomarker dataset
-    with tempfile.NamedTemporaryFile(
-        prefix=BiomarkerEnum.mutations_prioritized.name, suffix=".hdf5", delete=False,
-    ) as temp_hdf5:
-        dataset_metadata = DATASET_METADATA.get(BiomarkerEnum.mutations_prioritized)
-        assert isinstance(dataset_metadata, DatasetLabel)
-        biomarker_obj = dict(**asdict(dataset_metadata), taiga_id=derived_taiga_id,)
-
-        df_to_hdf5(mutations_prioritized_df, temp_hdf5.name)
-        load_biomarker_dataset(
-            BiomarkerEnum.mutations_prioritized,
-            biomarker_obj,
-            temp_hdf5.name,
-            PUBLIC_ACCESS_GROUP,
-            allow_missing_entities=True,
-        )
 
 
 def _read_translocation(dr, pbar, gene_cache, cell_line_cache):

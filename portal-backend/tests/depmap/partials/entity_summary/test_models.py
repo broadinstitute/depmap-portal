@@ -234,104 +234,6 @@ def test_integrate_size_and_label_data_no_data(empty_db_mock_downloads, entity_f
     assert "expression" not in legend
 
 
-@pytest.mark.xfail(
-    reason="This test relies on get_rna_mutations_colors which is broken. See the warning in that function for more information"
-)
-def test_integrate_color_data(empty_db_mock_downloads):
-    """
-    Test that sorts by correct color number order. At the very least, if the code accidentally changes so that it sorts by hex code, either:
-        1) the hex code order is the same, and the outcome is the same
-        2) this test will break. yay!
-    """
-    cell_line_mut = CellLineFactory(cell_line_name="mut_1")
-    cell_line_no_mut = CellLineFactory(cell_line_name="no_mut")
-    cell_line_mut2 = CellLineFactory(cell_line_name="mut_2")
-    gene = GeneFactory()
-    mutations_prioritized_matrix = MatrixFactory(
-        entities=[gene], cell_lines=[cell_line_no_mut, cell_line_mut, cell_line_mut2]
-    )
-    BiomarkerDatasetFactory(
-        matrix=mutations_prioritized_matrix,
-        name=BiomarkerDataset.BiomarkerEnum.mutations_prioritized,
-    )
-    cell_lines = [
-        cell_line_mut.depmap_id,
-        cell_line_no_mut.depmap_id,
-        cell_line_mut2.depmap_id,
-    ]  # mut goes first so we can check that sorting changes the order
-    value = [3, 1, 2]  # test that any other columns get sorted as well
-    test_df = pd.DataFrame({"value": value}, index=cell_lines)
-
-    empty_db_mock_downloads.session.flush()
-    interactive_test_utils.reload_interactive_config()
-
-    legend = {}
-    color = BiomarkerDataset.BiomarkerEnum.mutations_prioritized.name
-    label = gene.label
-
-    expected_df = pd.DataFrame(
-        {"mutation_num": [0, 1, 2], "value": [1, 3, 2],},
-        index=[
-            cell_line_no_mut.depmap_id,
-            cell_line_mut.depmap_id,
-            cell_line_mut2.depmap_id,
-        ],
-    )
-
-    df, legend = models.integrate_color_data(test_df, legend, color, label)
-
-    assert dfs_equal_ignoring_column_order(df, expected_df)
-
-    assert "mutation" in legend
-
-
-@pytest.mark.parametrize("entity_factory", [(GeneFactory), (CompoundExperimentFactory)])
-def test_integrate_color_data_no_data(empty_db_mock_downloads, entity_factory):
-    entity = entity_factory()
-    fake_cell_lines = [
-        CellLineFactory(cell_line_name="fake_cell_line_1"),
-        CellLineFactory(cell_line_name="fake_cell_line_2"),
-    ]
-    real_cell_lines = [
-        CellLineFactory(cell_line_name="real_cell_line_1"),
-        CellLineFactory(cell_line_name="real_cell_line_2"),
-    ]
-
-    if entity_factory == GeneFactory:
-        gene = GeneFactory()
-        mutations_prioritized_matrix = MatrixFactory(
-            entities=[gene], cell_lines=real_cell_lines
-        )
-        BiomarkerDatasetFactory(
-            matrix=mutations_prioritized_matrix,
-            name=BiomarkerDataset.BiomarkerEnum.mutations_prioritized,
-        )
-        color = BiomarkerDataset.BiomarkerEnum.mutations_prioritized.name
-        value = [1, 2]
-    else:
-        color = None
-        value = [0, 0]
-
-    test_df = pd.DataFrame({"value": value}, index=fake_cell_lines)
-    legend = {}
-    label = entity.label
-
-    empty_db_mock_downloads.session.flush()
-    interactive_test_utils.reload_interactive_config()
-
-    expected_df = pd.DataFrame(
-        {"mutation_num": [0, 0], "value": value}, index=fake_cell_lines
-    )
-
-    df, legend = models.integrate_color_data(test_df, legend, color, label)
-
-    assert dfs_equal_ignoring_column_order(df, expected_df)
-
-    # We don't have coverage data and thus cannot say anything about the /absence/ of a mutation. So if there are none, we just don't show the legend and avoid commenting on it.
-    # When genes get coverage data, 'mutation' should be in legend for genes
-    assert "mutation" not in legend
-
-
 def test_format_strip_plot(empty_db_mock_downloads):
     """
     Given a df, returns a strip plot ordered such that each lineage level 1 has their lineage level 2 immediately following it
@@ -510,10 +412,7 @@ def test_get_download_data(app, empty_db_mock_downloads):
     dataset_enum_name = BiomarkerDataset.BiomarkerEnum.expression.name
 
     result = models.get_download_data(
-        dataset_id=dataset_enum_name,
-        entity=gene,
-        size_dataset_enum=None,
-        color_dataset_id=None,
+        dataset_id=dataset_enum_name, entity=gene, size_dataset_enum=None,
     )
     assert result is not None
     with app.test_client() as c:

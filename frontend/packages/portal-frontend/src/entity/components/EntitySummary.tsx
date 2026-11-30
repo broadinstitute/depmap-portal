@@ -88,10 +88,6 @@ class EntitySummary extends React.Component<Props, State> {
     };
   }
 
-  isProblematicColoring() {
-    return this.props.color == "mutations_prioritized";
-  }
-
   componentDidMount() {
     this.fetchEntitySummary(this.state.selectedDataset);
   }
@@ -112,7 +108,7 @@ class EntitySummary extends React.Component<Props, State> {
   }
 
   fetchEntitySummary(selectedDataset: DatasetOption) {
-    let color = this.isProblematicColoring() ? "none" : this.props.color;
+    const { color } = this.props;
     legacyPortalAPI
       .getEntitySummary(
         selectedDataset.entity,
@@ -174,14 +170,7 @@ class EntitySummary extends React.Component<Props, State> {
       ? this.state.datasetEntitySummary.legend
       : null;
     let mutationsLegend = null;
-    if (this.isProblematicColoring()) {
-      mutationsLegend = (
-        <div>
-          Warning: Coloring by mutation has been disabled temporarily until
-          we've resolved a performance issue.
-        </div>
-      );
-    } else if (!!legend && !!legend.mutation) {
+    if (!!legend && !!legend.mutation) {
       const mutationPopover = (
         <Popover id="mutation-info-popover">
           &quot;Hotspot&quot; refers to mutations that are hotspots in TCGA

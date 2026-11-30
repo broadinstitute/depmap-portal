@@ -138,7 +138,6 @@ class MutationConfig(CategoryConfig):
         return "Other"
 
     def get_non_na_category(self, value, feature):
-        # these are duplicately defined in color_utils.py, rna_mutations_color_num_to_category, using labels=True
         config = {
             "Other conserving": {
                 "color": color_palette.other_conserving_color,
@@ -167,63 +166,6 @@ class MutationConfig(CategoryConfig):
             hex_color=config[value]["color"],
             sort_priority=config[value]["sort_priority"],
         )
-
-
-class MutationsPrioritizedConfig(CategoryConfig):
-    def _get_na_value(self):
-        return "Other"
-
-    def get_non_na_category(self, value, feature):
-        # these are duplicate from MutationConfig. Not sure if used
-        config = {
-            "Other conserving": {
-                "color": color_palette.other_conserving_color,
-                "sort_priority": OTHER_CONSERVING_INDEX,
-                "legend_label": "feature other conserving",
-            },
-            "Other non-conserving": {
-                "color": color_palette.other_non_conserving_color,
-                "sort_priority": OTHER_NON_CONSERVING_INDEX,
-                "legend_label": "feature other non-conserving",
-            },
-            "Damaging": {
-                "color": color_palette.damaging_color,
-                "sort_priority": DAMAGING_INDEX,
-                "legend_label": "feature damaging",
-            },
-            "Hotspot": {
-                "color": color_palette.hotspot_color,
-                "sort_priority": HOTSPOT_INDEX,
-                "legend_label": "feature hotspot",
-            },
-        }
-        return Category(
-            value,
-            legend_label=config[value]["legend_label"].replace("feature", feature),
-            hex_color=config[value]["color"],
-            sort_priority=config[value]["sort_priority"],
-        )
-
-    def map_value(self, value, feature):
-        """
-        Defined for mutations prioritized matrix. 
-        Duplicated in rna_mutations_color_num_to_category (deprecated & unused)
-
-        :param value: number in the matrix (0,1,2,3,4)
-        :param feature: "SOX10"
-        :return: "Other", "Other conserving", "Other non-conserving", "Damaging", or "Hotspot"
-        """
-        if value == HOTSPOT_INDEX:
-            return "Hotspot"
-        elif value == DAMAGING_INDEX:
-            return "Damaging"
-        elif value == OTHER_NON_CONSERVING_INDEX:
-            return "Other non-conserving"
-        elif value == OTHER_CONSERVING_INDEX:
-            return "Other conserving"
-        else:
-            # the underlying thing is a matrix, where the holes are 0s
-            return self.get_na_category().value
 
 
 class CategoricalSingletonConfig(CategoryConfig):

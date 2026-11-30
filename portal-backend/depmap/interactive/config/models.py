@@ -5,9 +5,7 @@ import enum
 
 from depmap.dataset.models import DependencyDataset, BiomarkerDataset, TabularDataset
 from depmap.interactive.config import categories
-from depmap.interactive.nonstandard.models import (
-    CustomDatasetConfig,
-)
+from depmap.interactive.nonstandard.models import CustomDatasetConfig
 from depmap.taiga_id.models import TaigaAlias
 from depmap.utilities.exception import InteractiveDatasetNotFound
 
@@ -309,19 +307,6 @@ class InteractiveConfig:
         ]
         for dataset in biomarker_datasets:
             metadata = _format_common_dataset_metadata(dataset)
-            # mutations prioritized is exception. Used to replace TabularEnum.mutations for categorical values
-            # instead of creating a separate config for mutations prioritized in _get_context_mutation_lineage_datasets,
-            # add the below fields to denote that it is also a categorical dataset;
-            # can't add to _get_context_mutation_lineage_datasets bc immutable_datasets ends up with a set
-            if (
-                dataset.name.name
-                == BiomarkerDataset.BiomarkerEnum.mutations_prioritized.name
-            ):
-                metadata.is_categorical = True
-                metadata.is_continuous = False
-                metadata.categories = (
-                    categories.MutationsPrioritizedConfig()
-                )  # used by get_category_config, format_as_trace, add_color_to_df
             axes_datasets[dataset.name.name] = metadata
 
         for key in axes_datasets:

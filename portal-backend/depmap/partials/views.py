@@ -17,7 +17,6 @@ from depmap.partials.entity_summary.models import (
     get_entity_summary_metadata,
     integrate_cell_line_information,
     integrate_size_and_label_data,
-    integrate_color_data,
 )
 from depmap.utilities.filename_utils import sanitize_filename_string
 
@@ -87,15 +86,11 @@ def entity_summary_json_data():
     size_dataset_id = request.args.get(
         "size_biom_enum_name"
     )  # Another dataset ID, Ex. 'expression' - expected to NOT be a breadbox dataset
-    color = request.args.get("color")  # Ex. 'mutations_prioritized'
 
     if size_dataset_id == "none":
         size_dataset_enum = None
     else:
         size_dataset_enum = BiomarkerDataset.BiomarkerEnum(size_dataset_id)
-
-    if color == "none":
-        color = None
 
     feature_data = get_feature_data(dataset_id, entity.label)
     metadata = get_entity_summary_metadata(dataset_id, feature_data, entity.label)
@@ -104,7 +99,8 @@ def entity_summary_json_data():
     df, legend = integrate_size_and_label_data(
         df, metadata["x_label"], size_dataset_enum, entity_id
     )
-    df, legend = integrate_color_data(df, legend, color, entity.label)
+    # coloring by mutation is no longer supported; format_strip_plot expects this column
+    df["mutation_num"] = 0
 
     response = {
         "legend": legend,
@@ -131,7 +127,6 @@ def entity_summary_download():
     entity_id = request.args.get("entity_id")
     dataset_id = request.args.get("dep_enum_name")
     size_dataset_id = request.args.get("size_biom_enum_name")
-    color = request.args.get("color")
 
     entity = db.session.get(Entity, entity_id)
     if size_dataset_id == "none":
@@ -139,14 +134,8 @@ def entity_summary_download():
     else:
         size_dataset_enum = BiomarkerDataset.BiomarkerEnum(size_dataset_id)
 
-    if color == "none":
-        color = None
-
     df = get_download_data(
-        dataset_id=dataset_id,
-        entity=entity,
-        size_dataset_enum=size_dataset_enum,
-        color_dataset_id=color,
+        dataset_id=dataset_id, entity=entity, size_dataset_enum=size_dataset_enum,
     )
     dataset = data_access.get_matrix_dataset(dataset_id)
     filename = "{} {}".format(entity.label, dataset.label)

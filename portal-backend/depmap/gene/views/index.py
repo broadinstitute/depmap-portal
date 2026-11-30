@@ -192,7 +192,7 @@ def get_compounds_targeting_gene(gene_symbol):
 def format_gene_summary(gene, dependency_datasets):
     if len(dependency_datasets) == 0:
         return None
-    default_color = BiomarkerDataset.BiomarkerEnum.mutations_prioritized.name
+    default_color = None
     default_size_enum = BiomarkerDataset.BiomarkerEnum.expression
 
     # Format dependency options

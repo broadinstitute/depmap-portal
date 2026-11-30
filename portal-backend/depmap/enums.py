@@ -79,7 +79,6 @@ class BiomarkerEnum(DatasetEnum):
     mutations_damaging = "mutations_damaging"
     mutations_hotspot = "mutations_hotspot"
     mutations_driver = "mutations_driver"
-    mutations_prioritized = "mutations_prioritized"
     context = "context"
     rppa = "rppa"
     rrbs = "rrbs"
