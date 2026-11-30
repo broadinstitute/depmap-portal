@@ -1,4 +1,4 @@
-# Using Debian Trixie with Python 3.9 via pyenv
+# Using Debian Trixie with Python 3.13 via pyenv
 FROM debian:trixie
 
 # Set environment to non-interactive
@@ -33,8 +33,8 @@ ENV PYENV_ROOT=/root/.pyenv
 ENV PATH=$PYENV_ROOT/shims:$PYENV_ROOT/bin:$PATH
 RUN curl https://pyenv.run | bash
 
-# Install Python 3.9.15 via pyenv
-ENV PYTHON_VERSION=3.9.15
+# Install Python 3.13.5 via pyenv
+ENV PYTHON_VERSION=3.13.5
 RUN pyenv install ${PYTHON_VERSION} && \
     pyenv global ${PYTHON_VERSION} && \
     pyenv rehash
