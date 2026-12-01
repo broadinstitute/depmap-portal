@@ -3619,4 +3619,4 @@ type = ["pytest-mypy"]
 [metadata]
 lock-version = "2.1"
 python-versions = "^3.13"
-content-hash = "f1dda0ec50d5304b7e676724921fc85ad41dee7fe5bb8e6bc47d1c54e2e1b650"
+content-hash = "9f773b19f8a078cd868c90ccc5b8a505836163e4500897ce0c0ae6c0e814ddd3"

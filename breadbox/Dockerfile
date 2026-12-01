@@ -39,6 +39,14 @@ RUN pyenv install ${PYTHON_VERSION} && \
     pyenv global ${PYTHON_VERSION} && \
     pyenv rehash
 
+# Poetry runs from the pyenv Python, but Breadbox gets its own venv. Breadbox depends on
+# virtualenv (via pre-commit) at a different version than Poetry does, so installing Breadbox
+# into Poetry's environment would replace Poetry's virtualenv mid-install and break it.
+# Done before copying the source so these layers stay cached across commits.
+RUN pip install --no-cache-dir poetry==2.2.1 && python -m venv /opt/breadbox
+ENV VIRTUAL_ENV=/opt/breadbox
+ENV PATH=$VIRTUAL_ENV/bin:$PATH
+
 # Create the installation directory
 RUN mkdir -p /install/breadbox
 
@@ -54,13 +62,5 @@ WORKDIR /install/breadbox
 RUN test -f /install/breadbox/breadbox/static/plot-data/plot-data.js || \
     (echo "breadbox/static/plot-data/plot-data.js is missing: run 'yarn build:embed' in frontend/ before building the image" >&2; exit 1)
 
-RUN pip install poetry==2.2.1
-# Don't install into Poetry's own environment (virtualenvs.create false): breadbox depends on
-# virtualenv (via pre-commit) at a different version than Poetry, so Poetry would replace its own
-# virtualenv mid-install and fail while building sdists such as sqlitedict.
-ENV POETRY_VIRTUALENVS_IN_PROJECT=true
-ENV PATH=/install/breadbox/.venv/bin:$PATH
+# Installs into $VIRTUAL_ENV, whose bin/ is on PATH (python, uvicorn, celery, pypatch-and-run, ...)
 RUN poetry install
-
-# Expose Poetry-installed console scripts (e.g. pypatch-and-run) via /usr/local/bin
-RUN ln -sf /install/breadbox/.venv/bin/* /usr/local/bin/
