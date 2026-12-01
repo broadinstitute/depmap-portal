@@ -674,7 +674,9 @@ export async function decodePlotFromQueryString(): Promise<DataExplorerPlotConfi
 
   // Old format
   if (params.plot) {
-    const decoded = Base64.decode(params.plot as string);
+    // Hand-built links often leave "+" unescaped, which qs.parse turns into a
+    // space. Spaces are never valid base64, so restore them.
+    const decoded = Base64.decode((params.plot as string).replace(/ /g, "+"));
     plot = JSON.parse(decoded);
   }
 
