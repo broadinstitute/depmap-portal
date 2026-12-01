@@ -17,12 +17,15 @@ set -ex
 # save the current sha to help track what we built this docker image from
 git rev-parse HEAD > breadbox/git-sha
 
-# Build Elara
 yarn --cwd frontend install
-yarn --cwd frontend "build:elara"
 
-# Build the embeddable frontend
-yarn --cwd frontend "build:embed"
+# Build Elara and the embeddable frontend in parallel (they write to separate
+# output dirs). `wait <pid>` returns each build's exit status, so `set -e` still
+# fails the script if either one fails.
+yarn --cwd frontend "build:elara" & elara_pid=$!
+yarn --cwd frontend "build:embed" & embed_pid=$!
+wait $elara_pid
+wait $embed_pid
 
 # Build Docker image
 docker build \
