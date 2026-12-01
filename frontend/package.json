@@ -18,6 +18,7 @@
     "build:elara": "yarn workspace elara-frontend build",
     "build:portal": "yarn workspace portal-frontend build",
     "build:embed": "yarn workspace embed-frontend build",
+    "build:breadbox": "concurrently --kill-others-on-fail --names elara,embed --prefix-colors cyan,magenta \"yarn build:elara\" \"yarn build:embed\"",
     "analyze:elara": "yarn workspace elara-frontend analyze",
     "analyze:portal": "yarn workspace portal-frontend analyze",
     "clear-eslint-cache": "rm -f node_modules/.cache/eslint-webpack-plugin/.eslintcache"
@@ -85,5 +86,8 @@
     "webpack-cli": "^5.1.4",
     "webpack-dev-server": "^4.15.1",
     "webpack-manifest-plugin": "^5.0.0"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.5"
   }
 }

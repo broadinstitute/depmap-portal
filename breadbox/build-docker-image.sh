@@ -19,13 +19,9 @@ git rev-parse HEAD > breadbox/git-sha
 
 yarn --cwd frontend install
 
-# Build Elara and the embeddable frontend in parallel (they write to separate
-# output dirs). `wait <pid>` returns each build's exit status, so `set -e` still
-# fails the script if either one fails.
-yarn --cwd frontend "build:elara" & elara_pid=$!
-yarn --cwd frontend "build:embed" & embed_pid=$!
-wait $elara_pid
-wait $embed_pid
+# Build everything Breadbox serves (Elara and the embeddable frontend) in
+# parallel. They write to separate output dirs. Exits non-zero if either fails.
+yarn --cwd frontend "build:breadbox"
 
 # Build Docker image
 docker build \
