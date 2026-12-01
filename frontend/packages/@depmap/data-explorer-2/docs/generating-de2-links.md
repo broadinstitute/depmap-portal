@@ -11,6 +11,7 @@ This document describes version 2 of the Data Explorer 2 (DE2) plot config. It i
 | `[SELECTED-POINTS]`        | The user selected points in a plot and asks about them.                                                                                            |
 | `[FOLLOW-UP-PLOTS]`        | The user asks to change, extend or re-plot something they have already seen ("plot this against X", "now color by Y", "same but for Z").           |
 | `[PLOT-TYPES]`             | Choosing between density, waterfall, scatter and heatmap.                                                                                          |
+| `[VERIFY-DATASET]`         | Choosing a `dataset_id` for a gene, compound or other feature axis (check the dataset actually contains it).                                       |
 | `[DIMENSIONS]`             | Writing `dimensions` (what each axis shows).                                                                                                       |
 | `[COLOR-AND-FACET]`        | Grouping points by a property, a gene, or two hand-made groups.                                                                                    |
 | `[EXPAND-BY]`              | One axis should show every member of a set, not their aggregate.                                                                                   |
@@ -273,6 +274,22 @@ The doses are selected by `CompoundID` directly on `compound_dose_metadata`. Tha
 | `correlation_heatmap` | `x`        | Pairwise correlations among the members of `x`'s context. Cannot use `color_by` or `facet_by`. |
 
 Optional per-type fields: `sort_by` (`density_1d`/`waterfall`: `"mean_values_asc"`, `"mean_values_desc"`, `"max_values"`, `"min_values"`, `"num_points"`, `"alphabetical"`), `hide_points` (`density_1d`), `hide_identity_line` (`scatter`).
+
+## [VERIFY-DATASET] Verify that the dataset contains the feature before plotting it
+
+A plot axis that names a gene or compound in a dataset that does not measure it renders with no points and no error. Never choose a `dataset_id` on the strength of its name or category alone. For example, a dataset called "PRISM OncRef" may not contain a given compound. Coverage differs between datasets and between features. This applies to every feature type, not only drug sensitivity. Niche datasets such as protein expression and metabolomics measure only a subset of genes.
+
+Before you set a `dataset_id` for a feature axis:
+
+1. Call `metadata_label_search` for the feature with `responses=1` and `include_ref_by=True`. `include_ref_by` is only honored when `responses=1`. Without it, `referenced_by` is always null. A null value does not mean the feature is absent from all datasets.
+2. Read the `referenced_by` list in the result. It names every dataset that contains the feature.
+3. Choose the `dataset_id` only from that list.
+4. If the user did not name a dataset, pick the most appropriate one from the list and tell the user which one you chose and why. Prefer the following:
+   - For drug sensitivity, prefer a log2 AUC dataset over other response metrics.
+   - Otherwise, prefer the larger or more canonical screen.
+5. If the user did name a dataset and the feature is not in the list, say so. Offer the datasets that do contain it. Do not build a plot that will be empty.
+
+Do this once per feature. Reuse the result when the same feature appears in more than one plot.
 
 ## [DIMENSIONS] Dimensions
 
