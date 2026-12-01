@@ -22,7 +22,6 @@ on:
       - "dmc*"
       - "external*"
       - "test-*"
-      - "breadbox-upgrade-26q3"
     paths:
       - "breadbox/**"
       - "breadbox-client/**"
