@@ -42,7 +42,6 @@ api.py: error: Argument of type "str | None" cannot be assigned to parameter "tr
 api.py: error: Argument of type "str | None" cannot be assigned to parameter "tree_type" of type "str" in function "get_organized_contexts"
 api.py: error: Argument of type "str | None" cannot be assigned to parameter "tree_type" of type "str" in function "get_sig_context_dataframe"
 api.py: error: Cannot access attribute "delay" for class "FunctionType"
-api.py: error: Cannot access attribute "from_json_keyfile_name" for class "type[Credentials]"
 api.py: error: No overloads for "rename" match the provided arguments
 api.py: error: No overloads for "sort_values" match the provided arguments
 api.py: error: Type "Series | DataFrame | Unknown" is not assignable to return type "DataFrame"
