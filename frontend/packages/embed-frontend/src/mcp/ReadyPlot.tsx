@@ -7,6 +7,7 @@ import {
 } from "@depmap/types";
 import type { AnnotationTail } from "@depmap/data-explorer-2/src/components/DataExplorerPage/components/plot/prototype/plotUtils";
 import { PlotView } from "../components/Plot";
+import usePlotSnapshot from "./usePlotSnapshot";
 import {
   buttonLabel,
   MAX_SELECTED_ENTITIES,
@@ -182,9 +183,28 @@ function ReadyPlot({
     }
   };
 
+  const plotRef = useRef<HTMLDivElement>(null);
+  const snapshot = usePlotSnapshot(plotRef, plotConfig.plot_type, showPlot);
+
   let plot: React.ReactNode = null;
 
-  if (showPlot) {
+  if (!showPlot) {
+    // Stands in for the unmounted plot: same box, and the last render of the
+    // plot when we have one, so scrolling back doesn't flash or shift.
+    plot = snapshot ? (
+      <img
+        src={snapshot}
+        alt=""
+        draggable={false}
+        style={{
+          display: "block",
+          width: "100%",
+          height: "100%",
+          objectFit: "contain",
+        }}
+      />
+    ) : null;
+  } else {
     plot = (
       <PlotView
         key={plotKey}
@@ -214,7 +234,9 @@ function ReadyPlot({
         overflow: "hidden",
       }}
     >
-      <div style={{ flex: "1 1 auto", minHeight: 0 }}>{fallback || plot}</div>
+      <div ref={plotRef} style={{ flex: "1 1 auto", minHeight: 0 }}>
+        {fallback || plot}
+      </div>
       {hasRow && (
         <div
           style={{

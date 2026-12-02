@@ -127,8 +127,21 @@ function heightFromHost(app: App | null) {
 
 const debugEnabled = () => /[?&]debug\b/.test(window.location.search);
 
-function Message({ children }: { children: React.ReactNode }) {
-  return <div style={{ padding: 20, color: "#666" }}>{children}</div>;
+function Message({
+  children,
+  minHeight = undefined,
+}: {
+  children: React.ReactNode;
+  // Reserves the plot's space so it doesn't push the page down when it loads.
+  minHeight?: number;
+}) {
+  return (
+    <div
+      style={{ padding: 20, color: "#666", boxSizing: "border-box", minHeight }}
+    >
+      {children}
+    </div>
+  );
 }
 
 function McpView() {
@@ -567,6 +580,10 @@ function McpView() {
     </div>
   );
 
+  // What the loaded plot will occupy, so the messages shown before it holds
+  // the same space and nothing shifts when it arrives.
+  const pendingHeight = height + (link ? LINK_ROW_HEIGHT : 0);
+
   let content: React.ReactNode;
 
   if (!inHost) {
@@ -588,18 +605,22 @@ function McpView() {
       </>
     );
   } else if (state.kind === "waiting") {
-    content = <Message>Waiting for the tool result…</Message>;
+    content = (
+      <Message minHeight={pendingHeight}>Waiting for the tool result…</Message>
+    );
   } else if (state.kind === "queued") {
-    content = <Message>Plot will load when visible…</Message>;
+    content = (
+      <Message minHeight={pendingHeight}>Plot will load when visible…</Message>
+    );
   } else if (state.kind === "loading") {
     content = (
-      <Message>
+      <Message minHeight={pendingHeight}>
         Loading plot data…
         {slow && " large plots can take up to 30 seconds."}
       </Message>
     );
   } else if (state.kind === "retrying") {
-    content = <Message>{state.userText}</Message>;
+    content = <Message minHeight={pendingHeight}>{state.userText}</Message>;
   } else if (state.kind === "error" && state.failure) {
     content = (
       <Message>
