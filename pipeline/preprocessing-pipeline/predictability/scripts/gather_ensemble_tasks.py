@@ -34,7 +34,7 @@ if __name__ == "__main__":
     assert all(os.path.exists(f) for f in partitions["feature_path"])
     assert all(os.path.exists(f) for f in partitions["predictions_path"])
 
-    all_features = pd.DataFrame().append(
+    all_features = pd.concat(
         [pd.read_csv(f) for f in partitions["feature_path"]], ignore_index=True,
     )
     all_features.drop(["score0", "score1", "best"], axis=1, inplace=True)

@@ -71,10 +71,6 @@ eval "$sparkles_path" \
 # try watch in case the above skipped the submission
 eval "$sparkles_path" --config "$sparkles_config" watch $job_name --loglive
 
-# in the event we had some spurious failure see if we can get past it by reseting the failures and trying once more
-eval "$sparkles_path" --config "$sparkles_config" reset $job_name
-eval "$sparkles_path" --config "$sparkles_config" watch $job_name --loglive
-
 #fetch results from cloud
 mkdir -p data/processed/LRT-tasks
 gsutil -m cp ${default_url_prefix}/${job_name}/*/*.csv data/processed/LRT-tasks

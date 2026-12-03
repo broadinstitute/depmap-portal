@@ -630,8 +630,6 @@ rule fit_predictive_model:
         set -ex
         HASH=`cat job-hash.txt`
         {{ config.sparkles_path }} --config {{ inputs.sparkles_config.filename }} watch ensemble_${HASH} --loglive
-        {{ config.sparkles_path }} --config {{ inputs.sparkles_config.filename }} reset ensemble_${HASH} 
-        {{ config.sparkles_path }} --config {{ inputs.sparkles_config.filename }} watch ensemble_${HASH} --loglive
         mkdir data
         default_url_prefix=$(awk -F "=" '/default_url_prefix/ {print $2}' "{{ inputs.sparkles_config.filename }}")
         gsutil ls ${default_url_prefix}/ensemble_${HASH}/*/*.csv > completed_jobs.txt
