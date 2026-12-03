@@ -67,7 +67,7 @@ def create_ids(df: pd.DataFrame) -> pd.DataFrame:
             keep_indexes.add(index)
 
     keep_indexes = list(keep_indexes)
-    df = df.append(duplicated.reindex(keep_indexes))
+    df = pd.concat([df, duplicated.reindex(keep_indexes)])
 
     df = df.set_index("id")
     return df
