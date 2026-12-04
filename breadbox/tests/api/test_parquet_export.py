@@ -252,7 +252,7 @@ def test_export_without_gcs_outside_dev_fails_clearly(
     )
 
     assert response.status_code == 503
-    assert "GCS_CREDENTIALS_PATH" in response.json()["detail"]
+    assert "GOOGLE_APPLICATION_CREDENTIALS" in response.json()["detail"]
     # and nothing was written locally
     assert not tmpdir.join("local_exports").check()
 

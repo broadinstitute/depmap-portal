@@ -66,7 +66,9 @@ class Settings(BaseSettings):
     )
 
     # used for writing temp files as part of exports
-    gcs_credentials_path: Optional[str] = os.environ.get("GCS_CREDENTIALS_PATH")
+    gcs_credentials_path: Optional[str] = os.environ.get(
+        "GOOGLE_APPLICATION_CREDENTIALS"
+    )
     gcs_temp_path: Optional[str] = os.environ.get("GCS_TEMP_PATH")
 
     # Dev-only: where exports are written when GCS isn't configured (requires
