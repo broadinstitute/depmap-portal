@@ -41,7 +41,8 @@ def configure_logging():
 
 
 class GCPExceptionReporter:
-    def __init__(self, service: str, env_name: str):
+    def __init__(self, service: str, env_name: str, project_id: str):
+        self.project_id = project_id
         self.service_name = f"{service}-{env_name}"
         self.client = self._create_client() if not env_name == "dev" else None
 
@@ -50,7 +51,9 @@ class GCPExceptionReporter:
         return self.client is None
 
     def _create_client(self):
-        return error_reporting.Client(service=self.service_name)
+        return error_reporting.Client(
+            service=self.service_name, project=self.project_id
+        )
 
     def _create_http_context(self, request: Request, status_code: int):
         breadbox_http_context = error_reporting.HTTPContext(
@@ -60,11 +63,16 @@ class GCPExceptionReporter:
         )
         return breadbox_http_context
 
-    def report(self, request: Optional[Request], status_code: Optional[int], user: Optional[str]):
+    def report(
+        self,
+        request: Optional[Request],
+        status_code: Optional[int],
+        user: Optional[str],
+    ):
         if self.client is None:
             print("Error reporting disabled")
             return
-        
+
         if request and status_code:
             http_context = self._create_http_context(request, status_code)
         else:
@@ -72,4 +80,3 @@ class GCPExceptionReporter:
             http_context = None
 
         self.client.report_exception(http_context=http_context, user=user)
-

@@ -12,15 +12,17 @@ from breadbox.celery_task.utils import check_celery
 from breadbox.utils.debug_event_log import log_event, _get_log_filename
 from breadbox.telemetry import configure_tracing
 
-from ..config import Settings, get_settings
+from ..config import Settings, get_settings, get_gcp_logging_project_id
 from pydantic import ValidationError
 
 breadbox_env = os.getenv("BREADBOX_ENV", "dev")
 
 
 log = getLogger(__name__)
+# Not read via get_settings() because settings validation can fail at import time here (see below)
+gcp_logging_project_id = get_gcp_logging_project_id()
 exception_reporter = GCPExceptionReporter(
-    service="breadbox-celery", env_name=breadbox_env
+    service="breadbox-celery", env_name=breadbox_env, project_id=gcp_logging_project_id,
 )
 
 
@@ -44,7 +46,11 @@ class LogErrorsTask(Task):
 
 @signals.worker_process_init.connect(weak=False)
 def init_celery_tracing(*args, **kwargs):
-    configure_tracing(service="breadbox-celery", env_name=breadbox_env)
+    configure_tracing(
+        service="breadbox-celery",
+        env_name=breadbox_env,
+        project_id=gcp_logging_project_id,
+    )
 
 
 @signals.worker_process_shutdown.connect(weak=False)
@@ -55,6 +61,7 @@ def shutdown_celery_tracing(*args, **kwargs):
     provider = trace.get_tracer_provider()
     if isinstance(provider, TracerProvider):
         provider.shutdown()
+
 
 app = Celery(
     "breadbox-celery",
