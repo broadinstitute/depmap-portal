@@ -3,6 +3,7 @@ import os
 
 from logging import getLogger
 
+from depmap.settings.settings import get_gcp_logging_project_id
 from depmap.telemetry import configure_celery_worker_tracing, flush_tracing
 
 log = getLogger(__name__)
@@ -21,7 +22,11 @@ def init_celery_tracing(*args, **kwargs):
     # DEPMAP_ENV is the same variable autoapp.py uses to pick the config (it may carry a legacy
     # "<config path>:<env name>" prefix)
     env_name = os.getenv("DEPMAP_ENV", "dev").split(":")[-1]
-    configure_celery_worker_tracing(service="depmap-celery", env_name=env_name)
+    configure_celery_worker_tracing(
+        service="depmap-celery",
+        env_name=env_name,
+        project_id=get_gcp_logging_project_id(),
+    )
 
 
 @signals.worker_process_shutdown.connect(weak=False)

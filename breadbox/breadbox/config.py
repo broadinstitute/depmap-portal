@@ -71,6 +71,12 @@ class Settings(BaseSettings):
     )
     gcs_temp_path: Optional[str] = os.environ.get("GCS_TEMP_PATH")
 
+    # GCP project that error reports and Cloud Trace data are sent to (independent of the
+    # project associated with GOOGLE_APPLICATION_CREDENTIALS)
+    gcp_logging_project_id: str = os.environ.get(
+        "GCP_LOGGING_PROJECT_ID", "cds-logging"
+    )
+
     # Dev-only: where exports are written when GCS isn't configured (requires
     # BREADBOX_ENV=dev). Defaults to <compute_results_location>/parquet-export.
     local_export_dir: Optional[str] = os.environ.get("LOCAL_EXPORT_DIR")
