@@ -12,10 +12,10 @@ class GCSCache:
         self.bucket = bucket
         self.key_prefix = key_prefix
         # The DB rebuild reads the preprocessing bucket with the portal's own service account key.
-        credentials_path = os.environ.get("GCS_CREDENTIALS_PATH")
+        credentials_path = os.environ.get("GOOGLE_APPLICATION_CREDENTIALS")
         if not credentials_path:
             raise RuntimeError(
-                "GCS_CREDENTIALS_PATH must point to the portal's service account key"
+                "GOOGLE_APPLICATION_CREDENTIALS must point to the portal's service account key"
             )
         self.gcs = storage.Client.from_service_account_json(credentials_path)
         self.cachedir = cachedir

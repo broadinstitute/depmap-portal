@@ -93,7 +93,7 @@ def get_gcs_client(
         raise HTTPException(
             status_code=503,
             detail=(
-                "Exports require GCS, but GCS_CREDENTIALS_PATH is not set. "
+                "Exports require GCS, but GOOGLE_APPLICATION_CREDENTIALS is not set. "
                 "(Local-storage exports are only available when BREADBOX_ENV=dev.)"
             ),
         )

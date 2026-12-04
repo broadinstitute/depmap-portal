@@ -158,7 +158,12 @@ def create_app(config_object):
     # The celery worker process configures its own tracing (under a separate service name) after
     # forking, see depmap/compute/celery.py
     if not is_celery_worker_process():
-        configure_tracing(app, service="depmap", env_name=app.config["ENV"])
+        configure_tracing(
+            app,
+            service="depmap",
+            env_name=app.config["ENV"],
+            project_id=app.config["GCP_LOGGING_PROJECT_ID"],
+        )
 
     @app.context_processor
     def inject_jinja_globals():
