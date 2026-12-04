@@ -291,9 +291,9 @@ def test_compute_univariate_associations_intersection_with_minimum_points(
             sample_ids=common_cell_lines + [dataset_extra_cell_line],
             values=np.array(
                 [
-                    [8, np.NaN, 3.3, 0.2, 5, 0, 2],
+                    [8, np.nan, 3.3, 0.2, 5, 0, 2],
                     [-2.9, 15, 3, 0.2, 5, 0, 3],
-                    [np.NaN, np.NaN, 1.9, 3, 5, 0, 9],
+                    [np.nan, np.nan, 1.9, 3, 5, 0, 9],
                 ]
             ).transpose(),
         ),

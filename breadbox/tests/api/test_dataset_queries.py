@@ -599,7 +599,7 @@ def test_get_tabular_dataset_data(
         ],  # NOTE: Add 'label' col to ensure endpoint only uses 'label' in dim type metadata
         row_values=[
             ["ACH-1", "other_label_1", 1, "hi", False, "cat1", '["a"]'],
-            ["ACH-2", "other_label_2", np.NaN, "bye", np.NaN, "cat2", np.NaN],
+            ["ACH-2", "other_label_2", np.nan, "bye", np.nan, "cat2", np.nan],
         ],
     )
 

@@ -2,6 +2,7 @@ from contextlib import contextmanager
 import json
 from fastapi.testclient import TestClient
 from math import isclose
+from typing import Tuple, cast
 from scipy import stats
 import numpy
 import numpy as np
@@ -804,7 +805,9 @@ def test_fast_cor_with_p_and_q_values_with_missing():
     for i_x, col_x in enumerate(x):
         for i_y, col_y in enumerate(y):
             nas = np.logical_or(np.isnan(col_x), np.isnan(col_y))
-            pearson, p = stats.pearsonr(col_x[~nas], col_y[~nas])
+            pearson, p = cast(
+                Tuple[float, float], stats.pearsonr(col_x[~nas], col_y[~nas])
+            )
             expected_pearson[i_x, i_y] = pearson
             expected_p[i_x, i_y] = p
 
