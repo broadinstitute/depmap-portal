@@ -12,16 +12,15 @@ from breadbox.celery_task.utils import check_celery
 from breadbox.utils.debug_event_log import log_event, _get_log_filename
 from breadbox.telemetry import configure_tracing
 
-from ..config import Settings, get_settings
+from ..config import Settings, get_settings, get_gcp_logging_project_id
 from pydantic import ValidationError
 
 breadbox_env = os.getenv("BREADBOX_ENV", "dev")
 
 
 log = getLogger(__name__)
-# Read the class-level default (which honors GCP_LOGGING_PROJECT_ID) rather than calling
-# get_settings(), because settings validation can fail at import time here (see below)
-gcp_logging_project_id = Settings.model_fields["gcp_logging_project_id"].default
+# Not read via get_settings() because settings validation can fail at import time here (see below)
+gcp_logging_project_id = get_gcp_logging_project_id()
 exception_reporter = GCPExceptionReporter(
     service="breadbox-celery", env_name=breadbox_env, project_id=gcp_logging_project_id,
 )
