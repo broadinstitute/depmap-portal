@@ -190,7 +190,9 @@ def get_df_by_value_type(
         df = df.applymap(lambda x: json.loads(x) if len(x) != 0 else None)
     return df
 
+
 def delete_data_files(dataset_id: str, filestore_location: str):
     base_path = os.path.join(filestore_location, dataset_id)
-    assert os.path.isdir(base_path)
-    shutil.rmtree(base_path)
+    if os.path.exists(base_path):
+        assert os.path.isdir(base_path)
+        shutil.rmtree(base_path)
