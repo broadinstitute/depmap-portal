@@ -71,7 +71,7 @@ def test_get_slice_data_with_matrix_dataset(minimal_db: SessionWithUser, setting
     example_matrix_values = factories.matrix_csv_data_file_with_values(
         feature_ids=["featureID1", "featureID2", "featureID3"],
         sample_ids=["sampleID1", "sampleID2", "sampleID3"],
-        values=np.array([[np.NAN, 2, 3], [4, np.NAN, 6], [7, 8, np.NAN]]),
+        values=np.array([[np.nan, 2, 3], [4, np.nan, 6], [7, 8, np.nan]]),
     )
     dataset_given_id = "dataset_123"
     dataset_with_metadata = factories.matrix_dataset(

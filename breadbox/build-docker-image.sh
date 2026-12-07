@@ -17,12 +17,11 @@ set -ex
 # save the current sha to help track what we built this docker image from
 git rev-parse HEAD > breadbox/git-sha
 
-# Build Elara
 yarn --cwd frontend install
-yarn --cwd frontend "build:elara"
 
-# Build the embeddable frontend
-yarn --cwd frontend "build:embed"
+# Build everything Breadbox serves (Elara and the embeddable frontend) in
+# parallel. They write to separate output dirs. Exits non-zero if either fails.
+yarn --cwd frontend "build:breadbox"
 
 # Build Docker image
 docker build \
