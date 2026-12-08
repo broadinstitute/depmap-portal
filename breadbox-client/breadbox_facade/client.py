@@ -894,7 +894,7 @@ class BBClient:
         Create the named CMS menu, replacing any existing menu with that name.
         menu["name"] must equal `name`. Returns the stored menu.
         """
-        body = SetCmsMenuV2Body.from_dict(menu)
+        body = SetCmsMenuV2Body.from_dict(typing.cast(Dict[str, Any], menu))
         breadbox_response = set_cms_menu_v2_client.sync_detailed(name=name, client=self.client, body=body)
         return typing.cast(CMSMenuDict, self._parse_client_response(breadbox_response).to_dict())
 
