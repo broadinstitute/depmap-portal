@@ -6,7 +6,7 @@ import io
 import typing
 from dataclasses import dataclass
 from time import sleep, time
-from typing import Any, Dict, List, Literal, Optional, Union, IO
+from typing import Any, Dict, List, Literal, Optional, Union, IO, TypedDict
 from uuid import UUID
 
 import httpx
@@ -72,8 +72,10 @@ from breadbox_client.api.cms import get_cms_posts as get_cms_posts_client
 from breadbox_client.api.cms import get_cms_post as get_cms_post_client
 from breadbox_client.api.cms import add_cms_post as add_cms_post_client
 from breadbox_client.api.cms import delete_cms_post as delete_cms_post_client
-from breadbox_client.api.cms import get_cms_menu as get_cms_menu_client
-from breadbox_client.api.cms import set_cms_menu as set_cms_menu_client
+from breadbox_client.api.cms import get_cms_menu_names_v2 as get_cms_menu_names_v2_client
+from breadbox_client.api.cms import get_cms_menu_v2 as get_cms_menu_v2_client
+from breadbox_client.api.cms import set_cms_menu_v2 as set_cms_menu_v2_client
+from breadbox_client.api.cms import delete_cms_menu_v2 as delete_cms_menu_v2_client
 
 from breadbox_client.models import (
     AccessType,
@@ -143,8 +145,7 @@ from breadbox_client.models import (
     PostOut,
     PostSummaryOut,
     PostIn,
-    MenuIn,
-    MenuOut,
+    SetCmsMenuV2Body,
 )
 
 from breadbox_client.types import UNSET, Unset, File, Response
@@ -184,6 +185,23 @@ def _raise_for_non_json_error(response: httpx.Response) -> None:
 class UploadedFile:
     md5: str
     file_ids: List[str]
+
+
+class CMSNodeDict(TypedDict):
+    """A node in a CMS menu tree. Nodes may be nested via `children`."""
+
+    slug: str
+    title: str
+    # if True, a post with this node's slug must exist
+    has_post: bool
+    children: List["CMSNodeDict"]
+
+
+class CMSMenuDict(TypedDict):
+    """A named CMS menu, as accepted by put_cms_menu and returned by get_cms_menu."""
+
+    name: str
+    nodes: List[CMSNodeDict]
 
 
 class BBClient:
@@ -866,14 +884,28 @@ class BBClient:
         breadbox_response = delete_cms_post_client.sync_detailed(post_id=post_id, client=self.client)
         return self._parse_client_response(breadbox_response)
 
-    def get_menu(self) -> List[MenuOut]:
-        """Get the CMS menu tree."""
-        breadbox_response = get_cms_menu_client.sync_detailed(client=self.client)
-        return self._parse_client_response(breadbox_response)
+    def get_cms_menus(self) -> List[str]:
+        """Get the names of all CMS menus."""
+        breadbox_response = get_cms_menu_names_v2_client.sync_detailed(client=self.client)
+        return self._parse_client_response(breadbox_response).menu_names
 
-    def set_menu(self, menus: List[MenuIn]) -> List[MenuOut]:
-        """Replace the entire CMS menu tree."""
-        breadbox_response = set_cms_menu_client.sync_detailed(client=self.client, body=menus)
+    def put_cms_menu(self, name: str, menu: CMSMenuDict) -> CMSMenuDict:
+        """
+        Create the named CMS menu, replacing any existing menu with that name.
+        menu["name"] must equal `name`. Returns the stored menu.
+        """
+        body = SetCmsMenuV2Body.from_dict(menu)
+        breadbox_response = set_cms_menu_v2_client.sync_detailed(name=name, client=self.client, body=body)
+        return typing.cast(CMSMenuDict, self._parse_client_response(breadbox_response).to_dict())
+
+    def get_cms_menu(self, name: str) -> CMSMenuDict:
+        """Get a CMS menu by name."""
+        breadbox_response = get_cms_menu_v2_client.sync_detailed(name=name, client=self.client)
+        return typing.cast(CMSMenuDict, self._parse_client_response(breadbox_response).to_dict())
+
+    def del_cms_menu(self, name: str) -> None:
+        """Delete a CMS menu by name."""
+        breadbox_response = delete_cms_menu_v2_client.sync_detailed(name=name, client=self.client)
         return self._parse_client_response(breadbox_response)
 
     # PREDICTIVE MODELS

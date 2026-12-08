@@ -1,6 +1,7 @@
 from typing import List, Union
 
 from fastapi import APIRouter, Depends
+from pydantic import ValidationError
 
 from breadbox.api.dependencies import get_admin_user, get_db_with_user, get_user
 from breadbox.crud import cms as cms_crud
@@ -46,29 +47,46 @@ def get_menu_names_v2(
     return cms_crud.get_menu_names_v2(db)
 
 
-@router.get("/menu-v2/{name}", operation_id="get_cms_menu_v2", response_model=CMSMenu2)
+# NOTE: The v2 menu endpoints below deliberately type their body/response as a
+# plain `dict` instead of `CMSMenu2`. CMSMenu2 contains CMSNode, which is a
+# recursive type (CMSNode.children is a list of CMSNode). FastAPI emits separate
+# "CMSNode-Input"/"CMSNode-Output" schemas for it, and the OpenAPI client
+# generator (openapi-python-client) fails to parse the recursive "-Output"
+# schema, which causes the 200 response to be silently dropped from the
+# generated client (so `parsed` is always None). Instead, we validate and
+# serialize with pydantic by hand inside the endpoint. The shape of the dict is
+# that of CMSMenu2.
+@router.get("/menu-v2/{name}", operation_id="get_cms_menu_v2")
 def get_menu_v2(
     name: str,
     db: SessionWithUser = Depends(get_db_with_user),
     user: str = Depends(get_user),
-):
-    return cms_crud.get_menu_v2(db, name)
+) -> dict:
+    return cms_crud.get_menu_v2(db, name).model_dump()
 
 
-@router.put("/menu-v2/{name}", operation_id="set_cms_menu_v2", response_model=CMSMenu2)
+@router.put("/menu-v2/{name}", operation_id="set_cms_menu_v2")
 def set_menu_v2(
     name: str,
-    body: CMSMenu2,
+    body: dict,
     db: SessionWithUser = Depends(get_db_with_user),
     user: str = Depends(get_admin_user),
-):
-    """Create the named menu, replacing any existing menu with the same name."""
-    if body.name != name:
+) -> dict:
+    """
+    Create the named menu, replacing any existing menu with the same name.
+    The body must have the shape of CMSMenu2 (see note above).
+    """
+    try:
+        menu = CMSMenu2.model_validate(body)
+    except ValidationError as ex:
+        raise UserError(f"Invalid menu: {ex}")
+    if menu.name != name:
         raise UserError(
-            f"Menu name in body ('{body.name}') does not match name in path ('{name}')"
+            f"Menu name in body ('{menu.name}') does not match name in path ('{name}')"
         )
     with transaction(db):
-        return cms_crud.set_menu_v2(db, body)
+        result = cms_crud.set_menu_v2(db, menu)
+    return result.model_dump()
 
 
 @router.delete("/menu-v2/{name}", operation_id="delete_cms_menu_v2", status_code=204)
