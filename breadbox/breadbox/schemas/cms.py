@@ -57,3 +57,19 @@ class MenuOut(BaseModel):
 
 MenuIn.model_rebuild()
 MenuOut.model_rebuild()
+
+
+class CMSNode(BaseModel):
+    slug: str
+    title: str
+    has_post: bool
+    children: List["CMSNode"] = []
+
+
+class CMSMenu2(BaseModel):
+    name: str
+    nodes: List[CMSNode]
+
+
+class CMSMenuNamesOut(BaseModel):
+    menu_names: List[str]

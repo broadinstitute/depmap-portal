@@ -79,9 +79,7 @@ class TestPosts:
         assert_status_ok(response)
         assert response.json() == []
 
-    def test_add_and_get_post(
-        self, client: TestClient, minimal_db, settings: Settings
-    ):
+    def test_add_and_get_post(self, client: TestClient, minimal_db, settings: Settings):
         admin_headers = make_admin_headers(settings)
         post = {
             "slug": "getting-started",
@@ -152,7 +150,9 @@ class TestPosts:
         original_id = original_response.json()["id"]
 
         updated = {**post, "title": "Updated", "content": "v2", "content_hash": "h2"}
-        updated_response = client.post("/cms/posts", json=updated, headers=admin_headers)
+        updated_response = client.post(
+            "/cms/posts", json=updated, headers=admin_headers
+        )
         assert_status_ok(updated_response)
         new_id = updated_response.json()["id"]
 
@@ -225,3 +225,131 @@ class TestMenuWithPosts:
         assert_status_ok(response)
         result = response.json()
         assert result[0]["posts"] == ["intro"]
+
+
+class TestMenuV2:
+    def _menu(self, name="main", with_post=False):
+        return {
+            "name": name,
+            "nodes": [
+                {
+                    "slug": "resources",
+                    "title": "Resources",
+                    "has_post": False,
+                    "children": [
+                        {
+                            "slug": "tutorial",
+                            "title": "Tutorial",
+                            "has_post": with_post,
+                            "children": [],
+                        }
+                    ],
+                },
+                {"slug": "about", "title": "About", "has_post": False, "children": []},
+            ],
+        }
+
+    def test_empty(self, client: TestClient, minimal_db):
+        response = client.get("/cms/menu-v2", headers=USER_HEADERS)
+        assert_status_ok(response)
+        assert response.json() == {"menu_names": []}
+
+    def test_set_get_replace_delete(
+        self, client: TestClient, minimal_db, settings: Settings
+    ):
+        admin = make_admin_headers(settings)
+        menu = self._menu()
+        response = client.put("/cms/menu-v2/main", json=menu, headers=admin)
+        assert_status_ok(response)
+        assert response.json() == menu
+
+        response = client.get("/cms/menu-v2", headers=USER_HEADERS)
+        assert response.json() == {"menu_names": ["main"]}
+
+        response = client.get("/cms/menu-v2/main", headers=USER_HEADERS)
+        assert_status_ok(response)
+        assert response.json() == menu
+
+        # posting the same name replaces the menu
+        replacement = {"name": "main", "nodes": menu["nodes"][::-1]}
+        response = client.put("/cms/menu-v2/main", json=replacement, headers=admin)
+        assert_status_ok(response)
+        assert response.json() == replacement
+        assert client.get("/cms/menu-v2", headers=USER_HEADERS).json() == {
+            "menu_names": ["main"]
+        }
+
+        # names are returned sorted
+        assert_status_ok(
+            client.put("/cms/menu-v2/alpha", json=self._menu("alpha"), headers=admin)
+        )
+        assert client.get("/cms/menu-v2", headers=USER_HEADERS).json() == {
+            "menu_names": ["alpha", "main"]
+        }
+
+        assert (
+            client.get("/cms/menu-v2/main", headers=USER_HEADERS).json() == replacement
+        )
+
+        response = client.delete("/cms/menu-v2/main", headers=admin)
+        assert response.status_code == 204
+        assert client.get("/cms/menu-v2/main", headers=USER_HEADERS).status_code == 404
+        assert client.get("/cms/menu-v2", headers=USER_HEADERS).json() == {
+            "menu_names": ["alpha"]
+        }
+
+    def test_has_post_links_post_by_slug(
+        self, client: TestClient, minimal_db, settings: Settings
+    ):
+        admin = make_admin_headers(settings)
+        post = {
+            "slug": "tutorial",
+            "title": "Tutorial",
+            "content": "hi",
+            "content_hash": "h",
+        }
+        assert_status_ok(client.post("/cms/posts", json=post, headers=admin))
+        response = client.put(
+            "/cms/menu-v2/main", json=self._menu(with_post=True), headers=admin
+        )
+        assert_status_ok(response)
+        assert response.json()["nodes"][0]["children"][0]["has_post"] is True
+
+    def test_has_post_without_post_fails(
+        self, client: TestClient, minimal_db, settings: Settings
+    ):
+        admin = make_admin_headers(settings)
+        response = client.put(
+            "/cms/menu-v2/main", json=self._menu(with_post=True), headers=admin
+        )
+        assert response.status_code == 400
+        assert client.get("/cms/menu-v2", headers=USER_HEADERS).json() == {
+            "menu_names": []
+        }
+
+    def test_name_mismatch_fails(
+        self, client: TestClient, minimal_db, settings: Settings
+    ):
+        response = client.put(
+            "/cms/menu-v2/other",
+            json=self._menu("main"),
+            headers=make_admin_headers(settings),
+        )
+        assert response.status_code == 400
+        assert client.get("/cms/menu-v2", headers=USER_HEADERS).json() == {
+            "menu_names": []
+        }
+
+    def test_non_admin_cannot_modify(self, client: TestClient, minimal_db):
+        assert_status_not_ok(
+            client.put("/cms/menu-v2/main", json=self._menu(), headers=USER_HEADERS)
+        )
+        assert_status_not_ok(client.delete("/cms/menu-v2/main", headers=USER_HEADERS))
+
+    def test_delete_missing_menu(
+        self, client: TestClient, minimal_db, settings: Settings
+    ):
+        response = client.delete(
+            "/cms/menu-v2/nope", headers=make_admin_headers(settings)
+        )
+        assert response.status_code == 404

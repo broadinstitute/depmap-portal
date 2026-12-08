@@ -1,11 +1,21 @@
 import uuid
+from collections import defaultdict
 from typing import List, Optional, Union
 
 from sqlalchemy.orm import Session
 
-from breadbox.models.cms import CmsMenu, CmsMenuPost, CmsPost
-from breadbox.schemas.cms import MenuIn, MenuOut, PostIn, PostOut, PostSummaryOut
-from breadbox.schemas.custom_http_exception import ResourceNotFoundError
+from breadbox.models.cms import CMSMenu2, CMSMenuNode, CmsMenu, CmsMenuPost, CmsPost
+from breadbox.schemas.cms import (
+    CMSMenu2 as CMSMenu2Schema,
+    CMSMenuNamesOut,
+    CMSNode,
+    MenuIn,
+    MenuOut,
+    PostIn,
+    PostOut,
+    PostSummaryOut,
+)
+from breadbox.schemas.custom_http_exception import ResourceNotFoundError, UserError
 
 
 def _build_menu_out(menu: CmsMenu) -> MenuOut:
@@ -114,4 +124,90 @@ def delete_post(db: Session, post_id: str) -> None:
     if post is None:
         raise ResourceNotFoundError(f"Post '{post_id}' not found")
     db.delete(post)
+    db.flush()
+
+
+def _build_menu_tree_v2(menu: CMSMenu2) -> CMSMenu2Schema:
+    """Assemble the menu's flat list of nodes into a tree, in memory (no per-node queries)."""
+    by_parent_id = defaultdict(list)
+    for node in menu.nodes:
+        by_parent_id[node.parent_id].append(node)
+
+    def build(node: CMSMenuNode) -> CMSNode:
+        children = sorted(by_parent_id[node.id], key=lambda c: c.order_index)
+        return CMSNode(
+            slug=node.slug,
+            title=node.title,
+            has_post=node.post_id is not None,
+            children=[build(c) for c in children],
+        )
+
+    roots = sorted(by_parent_id[None], key=lambda c: c.order_index)
+    return CMSMenu2Schema(name=menu.name, nodes=[build(r) for r in roots])
+
+
+def get_menu_names_v2(db: Session) -> CMSMenuNamesOut:
+    names = [name for (name,) in db.query(CMSMenu2.name).order_by(CMSMenu2.name)]
+    return CMSMenuNamesOut(menu_names=names)
+
+
+def get_menu_v2(db: Session, name: str) -> CMSMenu2Schema:
+    menu = db.query(CMSMenu2).filter(CMSMenu2.name == name).one_or_none()
+    if menu is None:
+        raise ResourceNotFoundError(f"Menu '{name}' not found")
+    return _build_menu_tree_v2(menu)
+
+
+def _insert_nodes_v2(
+    db: Session,
+    menu_id: str,
+    items: List[CMSNode],
+    parent_id: Optional[str],
+    post_slug_to_id: dict,
+) -> None:
+    for order_index, item in enumerate(items):
+        post_id = None
+        if item.has_post:
+            post_id = post_slug_to_id.get(item.slug)
+            if post_id is None:
+                raise UserError(
+                    f"Menu node '{item.slug}' has has_post=true but no post with that slug exists"
+                )
+        node = CMSMenuNode(
+            slug=item.slug,
+            title=item.title,
+            post_id=post_id,
+            menu_id=menu_id,
+            parent_id=parent_id,
+            order_index=order_index,
+        )
+        db.add(node)
+        db.flush()  # get node.id
+        _insert_nodes_v2(db, menu_id, item.children, node.id, post_slug_to_id)
+
+
+def set_menu_v2(db: Session, menu_data: CMSMenu2Schema) -> CMSMenu2Schema:
+    """Create the menu with the given name, replacing it if it already exists."""
+    existing = db.query(CMSMenu2).filter(CMSMenu2.name == menu_data.name).one_or_none()
+    if existing is not None:
+        db.delete(existing)
+        db.flush()
+
+    menu = CMSMenu2(name=menu_data.name)
+    db.add(menu)
+    db.flush()  # get menu.id
+
+    post_slug_to_id = {p.slug: p.id for p in db.query(CmsPost).all()}
+    _insert_nodes_v2(db, menu.id, menu_data.nodes, None, post_slug_to_id)
+    db.flush()
+    db.refresh(menu)
+
+    return _build_menu_tree_v2(menu)
+
+
+def delete_menu_v2(db: Session, name: str) -> None:
+    menu = db.query(CMSMenu2).filter(CMSMenu2.name == name).one_or_none()
+    if menu is None:
+        raise ResourceNotFoundError(f"Menu '{name}' not found")
+    db.delete(menu)
     db.flush()

@@ -5,8 +5,17 @@ from fastapi import APIRouter, Depends
 from breadbox.api.dependencies import get_admin_user, get_db_with_user, get_user
 from breadbox.crud import cms as cms_crud
 from breadbox.db.session import SessionWithUser
-from breadbox.schemas.cms import MenuIn, MenuOut, PostIn, PostOut, PostSummaryOut
+from breadbox.schemas.cms import (
+    CMSMenu2,
+    CMSMenuNamesOut,
+    MenuIn,
+    MenuOut,
+    PostIn,
+    PostOut,
+    PostSummaryOut,
+)
 from breadbox.db.util import transaction
+from breadbox.schemas.custom_http_exception import UserError
 
 router = APIRouter(prefix="/cms", tags=["cms"])
 
@@ -26,6 +35,50 @@ def set_menu(
 ):
     with transaction(db):
         return cms_crud.set_menu(db, body)
+
+
+@router.get(
+    "/menu-v2", operation_id="get_cms_menu_names_v2", response_model=CMSMenuNamesOut
+)
+def get_menu_names_v2(
+    db: SessionWithUser = Depends(get_db_with_user), user: str = Depends(get_user),
+):
+    return cms_crud.get_menu_names_v2(db)
+
+
+@router.get("/menu-v2/{name}", operation_id="get_cms_menu_v2", response_model=CMSMenu2)
+def get_menu_v2(
+    name: str,
+    db: SessionWithUser = Depends(get_db_with_user),
+    user: str = Depends(get_user),
+):
+    return cms_crud.get_menu_v2(db, name)
+
+
+@router.put("/menu-v2/{name}", operation_id="set_cms_menu_v2", response_model=CMSMenu2)
+def set_menu_v2(
+    name: str,
+    body: CMSMenu2,
+    db: SessionWithUser = Depends(get_db_with_user),
+    user: str = Depends(get_admin_user),
+):
+    """Create the named menu, replacing any existing menu with the same name."""
+    if body.name != name:
+        raise UserError(
+            f"Menu name in body ('{body.name}') does not match name in path ('{name}')"
+        )
+    with transaction(db):
+        return cms_crud.set_menu_v2(db, body)
+
+
+@router.delete("/menu-v2/{name}", operation_id="delete_cms_menu_v2", status_code=204)
+def delete_menu_v2(
+    name: str,
+    db: SessionWithUser = Depends(get_db_with_user),
+    user: str = Depends(get_admin_user),
+):
+    with transaction(db):
+        cms_crud.delete_menu_v2(db, name)
 
 
 @router.get(
