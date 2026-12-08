@@ -88,6 +88,7 @@ class Turnstile:
             if request.endpoint == "verify_turnstile.verify":
                 return None
 
+            # check a whitelist of endpoints which should be rendered without checking turnstile
             bypass_patterns: list[str] = app.config.get("TURNSTILE_BYPASS", [])
             request_path: str = cast(str, request.path)
             assert isinstance(request_path, str)
@@ -97,8 +98,8 @@ class Turnstile:
                     #     f"Bypassing {request_path} because it matches {pattern}"
                     # )
                     return None
-            # log.warning(f"Does not match any bypass pattern {request_path}")
 
+            # do we have a cookie saying we're recently already passed a turnstile check?
             cookie_value = request.cookies.get("PROBABLY_HUMAN")  # pyright: ignore
             if cookie_value:
                 signer = TimestampSigner(app.config["SECRET_KEY"])
@@ -108,6 +109,12 @@ class Turnstile:
                     return None
                 except (SignatureExpired, BadSignature):
                     pass
+
+            # if the "X-Turnstile-Bypass" header was set to "true" (Overwritten by nginx's routing so that the client cannot send this in)
+            # then also let turnstile be bypassed
+            bypass_header = request.headers.get("X-Turnstile-Bypass", "")
+            if bypass_header.strip().lower() == "true":
+                return None
 
             log.warning(
                 f"Showing turnstile challenge because {repr(request_path)} did not match any of {bypass_patterns}"
