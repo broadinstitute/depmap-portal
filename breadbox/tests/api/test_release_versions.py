@@ -1,4 +1,6 @@
 from datetime import date, timedelta
+from typing import cast
+from fastapi import FastAPI
 from unittest.mock import ANY, MagicMock, patch
 from breadbox.service.gcs import get_gcs_client
 from breadbox.db.session import SessionWithUser
@@ -12,8 +14,9 @@ from tests import factories
 @pytest.fixture
 def mock_signed_url_generator(client: TestClient):
     """Simulate a configured GCS storage.Client and patch generate_signed_url."""
+    app = cast(FastAPI, client.app)
     fake_client = MagicMock()
-    client.app.dependency_overrides[get_gcs_client] = lambda: fake_client
+    app.dependency_overrides[get_gcs_client] = lambda: fake_client
 
     with patch(
         "breadbox.service.gcs.generate_signed_url",
@@ -23,7 +26,7 @@ def mock_signed_url_generator(client: TestClient):
     ) as mock_generate:
         yield mock_generate
 
-    client.app.dependency_overrides.pop(get_gcs_client, None)
+    app.dependency_overrides.pop(get_gcs_client, None)
 
 
 class TestGet:
