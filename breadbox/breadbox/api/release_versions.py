@@ -1,6 +1,8 @@
 from datetime import date
-from typing import List, Optional, Annotated
+from typing import Callable, List, Optional, Annotated
 from logging import getLogger
+from uuid import UUID
+from breadbox.service.gcs import get_signed_key_generator
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, Body, Query
 
 from breadbox.api.dependencies import get_db_with_user, get_admin_user
@@ -9,14 +11,36 @@ from breadbox.db.util import transaction
 from breadbox.schemas.custom_http_exception import UserError
 
 from ..crud import release_version as release_version_crud
-from ..models.release_version import ReleaseVersion
+from ..models.release_version import ReleaseFile, ReleaseVersion
 from ..schemas.release_version import (
+    ReleaseFileResponse,
     ReleaseVersionResponse,
     CreateReleaseVersionParams,
 )
 
 router = APIRouter(prefix="/release-versions", tags=["release-versions"])
 log = getLogger(__name__)
+
+
+def serialize_release_file(
+    release_file: ReleaseFile,
+    signed_url_generator: Callable[[str, int], str],
+    expiration_minutes: int = 60,
+) -> ReleaseFileResponse:
+    signed_url = (
+        signed_url_generator(release_file.bucket_url, expiration_minutes)
+        if release_file.bucket_url
+        else None
+    )
+
+    return ReleaseFileResponse.model_validate(
+        {
+            "file_name": release_file.file_name,
+            "tags": release_file.tags,
+            "is_main_file": release_file.is_main_file,
+            "signed_url": signed_url,
+        }
+    )
 
 
 def _get_required_release_version(
@@ -79,6 +103,9 @@ def get_release_version(
     release_version_id: str,
     response: Response,
     request: Request,
+    signed_url_generator: Annotated[
+        Callable[[str, int], str], Depends(get_signed_key_generator)
+    ],
     include_files: bool = Query(
         True,
         description="If false, leaves off the list of files for each release in the response.",
@@ -90,17 +117,43 @@ def get_release_version(
     Includes ETag support via content_hash.
     """
     if_none_match = request.headers.get("If-None-Match")
-    release = _get_required_release_version(
+    release_version = _get_required_release_version(
         db=db, release_version_id=release_version_id, include_files=include_files
     )
 
+    if release_version is None:
+        raise HTTPException(status_code=404, detail="Release version not found")
+
+    files_response = (
+        [
+            serialize_release_file(
+                release_file=f, signed_url_generator=signed_url_generator
+            )
+            for f in release_version.files
+        ]
+        if include_files
+        else []
+    )
+
     # ETag / 304 logic
-    etag = f'"{release.content_hash}"'
+    etag = f'"{release_version.content_hash}"'
     if if_none_match == etag:
         return Response(status_code=304)
 
     response.headers["ETag"] = etag
-    return release
+    return ReleaseVersionResponse(
+        id=UUID(str(release_version.id)),
+        version_name=release_version.version_name,
+        release_name=release_version.release_name,
+        content_hash=release_version.content_hash,
+        version_date=release_version.version_date,
+        description=release_version.description,
+        citation=release_version.citation,
+        funding=release_version.funding,
+        terms=release_version.terms,
+        files=files_response,
+        release_pipelines=[],
+    )
 
 
 @router.post(
@@ -108,6 +161,9 @@ def get_release_version(
 )
 def create_release_version(
     params: Annotated[CreateReleaseVersionParams, Body()],
+    signed_url_generator: Annotated[
+        Callable[[str, int], str], Depends(get_signed_key_generator)
+    ],
     db: SessionWithUser = Depends(get_db_with_user),
     admin_user: str = Depends(get_admin_user),
 ):
@@ -130,7 +186,16 @@ def create_release_version(
             new_release_version = release_version_crud.create_release_version(
                 db, params
             )
-            return new_release_version
+            files_response = [
+                serialize_release_file(
+                    release_file=f, signed_url_generator=signed_url_generator
+                )
+                for f in new_release_version.files
+            ]
+
+            return ReleaseVersionResponse.model_validate(
+                new_release_version
+            ).model_copy(update={"files": files_response})
     except Exception as e:
         raise UserError(f"Failed to create release version: {str(e)}")
 

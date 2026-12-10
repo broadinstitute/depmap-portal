@@ -178,7 +178,7 @@ const FilesTable: React.FC<FilesTableProps> = ({ files }) => {
         </thead>
         <tbody>
           {processedRows.map(({ file, rowKey, previewHtml, isTruncated }) => {
-            const downloadHref = file.bucket_url;
+            const downloadHref = file.signed_url;
             const isExpanded = Boolean(expandedRows[rowKey]);
 
             return (

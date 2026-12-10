@@ -5,7 +5,7 @@ export interface ReleaseFile {
   tags?: string[];
   size?: string;
   description?: string;
-  bucket_url?: string;
+  signed_url?: string;
   version?: number;
 }
 

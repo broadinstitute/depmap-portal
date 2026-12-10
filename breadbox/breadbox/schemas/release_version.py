@@ -12,7 +12,7 @@ class ReleasePipelineSchema(BaseModel):
     description: Optional[str] = None
 
 
-class ReleaseFileSchema(BaseModel):
+class ReleaseFileBase(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     file_name: Annotated[str, Field(description="The name of the file when downloaded")]
@@ -27,10 +27,6 @@ class ReleaseFileSchema(BaseModel):
     ] = None
     description: Annotated[
         Optional[str], Field(description="Optional file description")
-    ] = None
-    bucket_url: Annotated[
-        Optional[str],
-        Field(description="Google Storage path. If null, file is retracted."),
     ] = None
     taiga_id: Annotated[Optional[str], Field(description="Taiga ID")] = None
     canonical_taiga_id: Annotated[
@@ -51,6 +47,26 @@ class ReleaseFileSchema(BaseModel):
             description="Whether this is a primary or supplemental file for the release"
         ),
     ] = False
+
+
+class ReleaseFileSchema(ReleaseFileBase):
+    """Internal / creation schema storing the raw Google Cloud Storage path."""
+
+    bucket_url: Annotated[
+        Optional[str],
+        Field(description="Google Storage path. If null, file is retracted."),
+    ] = None
+
+
+class ReleaseFileResponse(ReleaseFileBase):
+    """response schema exposing a signed download URL instead of bucket_url."""
+
+    signed_url: Annotated[
+        Optional[str],
+        Field(
+            description="Short-lived signed download URL. If null, file is retracted."
+        ),
+    ] = None
 
 
 class ReleaseVersionResponse(BaseModel):
@@ -86,7 +102,7 @@ class ReleaseVersionResponse(BaseModel):
         Optional[str], Field(description="Terms of use and embargo text")
     ] = None
     files: Annotated[
-        Optional[List[ReleaseFileSchema]], Field(default_factory=list)
+        Optional[List[ReleaseFileResponse]], Field(default_factory=list)
     ] = []
     release_pipelines: Annotated[
         List[ReleasePipelineSchema], Field(default_factory=list)
