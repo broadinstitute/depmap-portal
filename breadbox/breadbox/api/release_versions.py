@@ -25,7 +25,7 @@ log = getLogger(__name__)
 def serialize_release_file(
     release_file: ReleaseFile,
     signed_url_generator: Callable[[str, int], str],
-    expiration_minutes: int = 15,
+    expiration_minutes: int = 60,
 ) -> ReleaseFileResponse:
     signed_url = (
         signed_url_generator(release_file.bucket_url, expiration_minutes)

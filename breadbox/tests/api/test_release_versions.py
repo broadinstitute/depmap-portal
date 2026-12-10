@@ -20,7 +20,7 @@ def mock_signed_url_generator(client: TestClient):
 
     with patch(
         "breadbox.service.gcs.generate_signed_url",
-        side_effect=lambda _client, gcs_path, expiration_minutes=15: (
+        side_effect=lambda _client, gcs_path, expiration_minutes=60: (
             f"https://signed.example.com/{gcs_path}?exp={expiration_minutes}"
         ),
     ) as mock_generate:
@@ -147,7 +147,7 @@ class TestGet:
         assert "bucket_url" not in active_file
         assert (
             active_file["signed_url"]
-            == "https://signed.example.com/gs://depmap-bucket/releases/26Q1/test.csv?exp=15"
+            == "https://signed.example.com/gs://depmap-bucket/releases/26Q1/test.csv?exp=60"
         )
 
         retracted_file = files_by_name["retracted.csv"]
@@ -156,7 +156,7 @@ class TestGet:
 
         # Signer called only once (retracted file with bucket_url=None was skipped)
         mock_signed_url_generator.assert_called_once_with(
-            ANY, "gs://depmap-bucket/releases/26Q1/test.csv", expiration_minutes=15,
+            ANY, "gs://depmap-bucket/releases/26Q1/test.csv", expiration_minutes=60,
         )
 
 
@@ -211,7 +211,7 @@ class TestPost:
         assert "bucket_url" not in data["files"][0]
         assert (
             data["files"][0]["signed_url"]
-            == "https://signed.example.com/gs://depmap-bucket/26Q1/data.csv?exp=15"
+            == "https://signed.example.com/gs://depmap-bucket/26Q1/data.csv?exp=60"
         )
 
     def test_create_release_version_conflict(
