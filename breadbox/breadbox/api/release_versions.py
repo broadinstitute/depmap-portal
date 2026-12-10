@@ -1,6 +1,7 @@
 from datetime import date
 from typing import Callable, List, Optional, Annotated
 from logging import getLogger
+from uuid import UUID
 from breadbox.service.gcs import get_signed_key_generator
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, Body, Query
 
@@ -141,7 +142,7 @@ def get_release_version(
 
     response.headers["ETag"] = etag
     return ReleaseVersionResponse(
-        id=release_version.id,
+        id=UUID(str(release_version.id)),
         version_name=release_version.version_name,
         release_name=release_version.release_name,
         content_hash=release_version.content_hash,
