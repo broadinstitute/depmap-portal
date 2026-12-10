@@ -32,8 +32,13 @@ def serialize_release_file(
         else None
     )
 
-    return ReleaseFileResponse.model_validate(release_file).model_copy(
-        update={"signed_url": signed_url}
+    return ReleaseFileResponse.model_validate(
+        {
+            "file_name": release_file.file_name,
+            "tags": release_file.tags,
+            "is_main_file": release_file.is_main_file,
+            "signed_url": signed_url,
+        }
     )
 
 
