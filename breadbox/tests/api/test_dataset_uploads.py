@@ -1010,8 +1010,8 @@ class TestPost:
         tabular_data_file = factories.tabular_csv_data_file(
             cols=["sample_id", "attr1", "attr2", "attr3", "attr4", "attr5"],
             row_values=[
-                ["ACH-1", 1.0, 0, np.NaN, np.NaN, "cat1"],
-                ["ACH-3", np.NaN, np.NaN, '["d", "c"]', "oops", np.NaN],
+                ["ACH-1", 1.0, 0, np.nan, np.nan, "cat1"],
+                ["ACH-3", np.nan, np.nan, '["d", "c"]', "oops", np.nan],
             ],
         )
 
@@ -1139,7 +1139,7 @@ class TestPost:
             ('["d", "c"]', '["d", None]'),
             ('["d", "c"]', ' ["d", "c"]'),
             ('["d", "c"]', '["d", "c"] '),
-            (np.NaN, False),
+            (np.nan, False),
         ],
     )
     def test_add_tabular_dataset_with_invalid_list_str_vals(
@@ -1158,8 +1158,8 @@ class TestPost:
         tabular_data_file = factories.tabular_csv_data_file(
             cols=["sample_id", "attr1", "attr2", "attr3", "attr4", "attr5"],
             row_values=[
-                ["ACH-1", 1.0, 0, invalid_list_strings[0], np.NaN, "cat1"],
-                ["ACH-3", np.NaN, np.NaN, invalid_list_strings[1], "oops", np.NaN],
+                ["ACH-1", 1.0, 0, invalid_list_strings[0], np.nan, "cat1"],
+                ["ACH-3", np.nan, np.nan, invalid_list_strings[1], "oops", np.nan],
             ],
         )
 

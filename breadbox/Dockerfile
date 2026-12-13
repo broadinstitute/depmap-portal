@@ -1,4 +1,4 @@
-# Using Debian Trixie with Python 3.9 via pyenv
+# Using Debian Trixie with Python 3.13 via pyenv
 FROM debian:trixie
 
 # Set environment to non-interactive
@@ -33,11 +33,19 @@ ENV PYENV_ROOT=/root/.pyenv
 ENV PATH=$PYENV_ROOT/shims:$PYENV_ROOT/bin:$PATH
 RUN curl https://pyenv.run | bash
 
-# Install Python 3.9.15 via pyenv
-ENV PYTHON_VERSION=3.9.15
+# Install Python 3.13.5 via pyenv
+ENV PYTHON_VERSION=3.13.5
 RUN pyenv install ${PYTHON_VERSION} && \
     pyenv global ${PYTHON_VERSION} && \
     pyenv rehash
+
+# Poetry runs from the pyenv Python, but Breadbox gets its own venv. Breadbox depends on
+# virtualenv (via pre-commit) at a different version than Poetry does, so installing Breadbox
+# into Poetry's environment would replace Poetry's virtualenv mid-install and break it.
+# Done before copying the source so these layers stay cached across commits.
+RUN pip install --no-cache-dir poetry==2.2.1 && python -m venv /opt/breadbox
+ENV VIRTUAL_ENV=/opt/breadbox
+ENV PATH=$VIRTUAL_ENV/bin:$PATH
 
 # Create the installation directory
 RUN mkdir -p /install/breadbox
@@ -54,12 +62,5 @@ WORKDIR /install/breadbox
 RUN test -f /install/breadbox/breadbox/static/plot-data/plot-data.js || \
     (echo "breadbox/static/plot-data/plot-data.js is missing: run 'yarn build:embed' in frontend/ before building the image" >&2; exit 1)
 
-# Install dependencies:
-RUN pip install poetry==1.8.5
-# Ensure that when packages are installed with Poetry a virtual environment is NOT created first. 
-# You’re already in a virtual environment by using a docker image
-RUN poetry config virtualenvs.create false
+# Installs into $VIRTUAL_ENV, whose bin/ is on PATH (python, uvicorn, celery, pypatch-and-run, ...)
 RUN poetry install
-
-# Expose Poetry-installed console scripts (e.g. pypatch-and-run) via /usr/local/bin
-RUN ln -s $PYENV_ROOT/versions/${PYTHON_VERSION}/bin/* /usr/local/bin/
