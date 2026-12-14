@@ -1,3 +1,11 @@
+// Quotes fields containing ',', '"', '\r', or '\n' and doubles embedded '"'
+// per RFC 4180 quoting rules.
+function escapeCsvField(value: unknown): string {
+  const str = String(value);
+
+  return /[",\r\n]/.test(str) ? `"${str.replace(/"/g, '""')}"` : str;
+}
+
 export function downloadCsv(
   data: Record<string, any[]>,
   idColumn: string,
@@ -18,15 +26,11 @@ export function downloadCsv(
             ? "NA"
             : value
         )
-        // if the value contains commas, wrap it in quotes
-        .map((value) =>
-          typeof value === "string" && value.indexOf(",") > -1
-            ? `"${value}"`
-            : value
-        )
     );
 
-  const csv = [header, ...otherRows].join("\r\n");
+  const csv = [header, ...otherRows]
+    .map((row) => row.map(escapeCsvField).join(","))
+    .join("\r\n");
   const link = document.createElement("a");
   link.href = `data:text/csv,${encodeURIComponent(csv)}`;
   link.download = filename;
