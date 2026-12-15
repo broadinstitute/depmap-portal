@@ -26,6 +26,7 @@ def main():
     )
     parser.add_argument(
         "--file",
+        dest="files",
         action="append",
         help="Name of output files to look for/restore from cache",
     )
