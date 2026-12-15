@@ -15,7 +15,11 @@ configure_logging()
 settings = get_settings()
 service_name = "breadbox"
 
-configure_tracing(service=service_name, env_name=settings.breadbox_env)
+configure_tracing(
+    service=service_name,
+    env_name=settings.breadbox_env,
+    project_id=settings.gcp_logging_project_id,
+)
 
 ensure_directories_exist(settings)
 app = create_app(settings)
@@ -29,7 +33,9 @@ celery = celery_app
 
 # create the Google Cloud exception reporter class
 exception_reporter = GCPExceptionReporter(
-    service=service_name, env_name=settings.breadbox_env
+    service=service_name,
+    env_name=settings.breadbox_env,
+    project_id=settings.gcp_logging_project_id,
 )
 
 from starlette.exceptions import HTTPException as StarletteHTTPException

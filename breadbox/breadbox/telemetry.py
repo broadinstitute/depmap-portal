@@ -12,7 +12,7 @@ from opentelemetry.instrumentation.logging import LoggingInstrumentor
 from .config import Settings
 
 
-def configure_tracing(service: str, env_name: str):
+def configure_tracing(service: str, env_name: str, project_id: str):
     """Sets up a global OpenTelemetry TracerProvider exporting to Google Cloud Trace, and
     instruments Celery, httpx, and stdlib logging. Call this once, before any instrumented code
     runs (e.g. before create_app()).
@@ -38,11 +38,14 @@ def configure_tracing(service: str, env_name: str):
     )
     provider = TracerProvider(resource=resource)
     provider.add_span_processor(
-        BatchSpanProcessor(CloudTraceSpanExporter(
-            # Attributes with keys matching this regex will be added to exported spans as labels
-            # This is necessary to populate the service name field in GCP
-            resource_regex=r"service\..*"
-        ))
+        BatchSpanProcessor(
+            CloudTraceSpanExporter(
+                project_id=project_id,
+                # Attributes with keys matching this regex will be added to exported spans as labels
+                # This is necessary to populate the service name field in GCP
+                resource_regex=r"service\..*",
+            )
+        )
     )
     trace.set_tracer_provider(provider)
 

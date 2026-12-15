@@ -11,6 +11,7 @@ This document describes version 2 of the Data Explorer 2 (DE2) plot config. It i
 | `[SELECTED-POINTS]`        | The user selected points in a plot and asks about them.                                                                                            |
 | `[FOLLOW-UP-PLOTS]`        | The user asks to change, extend or re-plot something they have already seen ("plot this against X", "now color by Y", "same but for Z").           |
 | `[PLOT-TYPES]`             | Choosing between density, waterfall, scatter and heatmap.                                                                                          |
+| `[VERIFY-DATASET]`         | Choosing a `dataset_id` for a gene, compound or other feature axis (check the dataset actually contains it).                                       |
 | `[DIMENSIONS]`             | Writing `dimensions` (what each axis shows).                                                                                                       |
 | `[COLOR-AND-FACET]`        | Grouping points by a property, a gene, or two hand-made groups.                                                                                    |
 | `[EXPAND-BY]`              | One axis should show every member of a set, not their aggregate.                                                                                   |
@@ -26,7 +27,7 @@ This document describes version 2 of the Data Explorer 2 (DE2) plot config. It i
 1. **Always include `"version": 2`.** A payload without it is read as the oldest schema, and nothing reports an error. The most visible failure: a plot with `facet_by` and no `color_by` renders every point grey. Declaring version 2 also promises that you used Breadbox `given_id`s for `dataset_id`s (never legacy Portal IDs), the field names below, and V2-format contexts.
 2. **Required fields:** `version`, `plot_type`, `index_type`, `dimensions`.
 3. **Pick `index_type` first.** It is what one point _is_ (the "Points" field in the UI): `depmap_model` makes each point a cell line model; `gene` makes each point a gene. Each axis then reads a dataset indexed by that type, and its `slice_type` is the complementary type.
-4. **Encode the config as a link.** Base64 (RFC 4648) of the UTF-8 JSON, passed as `?plot=<base64>`. Other formats exist, but don't use them: the human-readable `xDataset`/`yFeature` parameters (legacy DE1 compatibility, ambiguous) and the compressed `?p=` form (DE2's own output; only needed if a URL exceeds ~4,000 characters).
+4. **Encode the config as a link.** Base64 (RFC 4648) of the UTF-8 JSON, passed as `?plot=<base64>`. Standard base64 contains `+`, `/` and `=`, which are not URL-safe (a bare `+` is read as a space and breaks decoding), so either percent-encode the value (`+`→`%2B`, `/`→`%2F`, `=`→`%3D`) or use the URL-safe alphabet (`-` and `_` in place of `+` and `/`). Any plot using a `>` comparison will hit this. Other formats exist, but don't use them: the human-readable `xDataset`/`yFeature` parameters (legacy DE1 compatibility, ambiguous) and the compressed `?p=` form (DE2's own output; only needed if a URL exceeds ~4,000 characters).
 5. **Don't guess IDs or types.** Look up dataset IDs, gene Entrez IDs, model IDs and metadata column names with your tools. A matrix dataset's `feature_type` and `sample_type` are listed in `matrix_datasets` on `GET /types/dimensions/reference-graph`; use them to choose `index_type` and `slice_type`, not the dataset's name or a column such as `CompoundID`. Names used in the start-screen examples (they may differ between deployments, so confirm them): datasets `Chronos_Combined` (CRISPR gene effect), `expression`, `copy_number_relative`, `OmicsAbsoluteCNGene`, `mutations_damaging`, `mutations_hotspot`, `ssgsea`, `Rep_all_single_pt_per_compound`; metadata `depmap_model_metadata` (columns `OncotreeLineage`, `GrowthPattern`, `ModelType`, `Sex`, `PrimaryOrMetastasis`), `gene_metadata` (columns `label`, `selectivity`, `essentiality`).
 6. **State your choices.** Say which dataset, which aggregation and which grouping you used, and why, so the user can correct you.
 
@@ -273,6 +274,22 @@ The doses are selected by `CompoundID` directly on `compound_dose_metadata`. Tha
 | `correlation_heatmap` | `x`        | Pairwise correlations among the members of `x`'s context. Cannot use `color_by` or `facet_by`. |
 
 Optional per-type fields: `sort_by` (`density_1d`/`waterfall`: `"mean_values_asc"`, `"mean_values_desc"`, `"max_values"`, `"min_values"`, `"num_points"`, `"alphabetical"`), `hide_points` (`density_1d`), `hide_identity_line` (`scatter`).
+
+## [VERIFY-DATASET] Verify that the dataset contains the feature before plotting it
+
+A plot axis that names a gene or compound in a dataset that does not measure it renders with no points and no error. Never choose a `dataset_id` on the strength of its name or category alone. For example, a dataset called "PRISM OncRef" may not contain a given compound. Coverage differs between datasets and between features. This applies to every feature type, not only drug sensitivity. Niche datasets such as protein expression and metabolomics measure only a subset of genes.
+
+Before you set a `dataset_id` for a feature axis:
+
+1. Call `metadata_label_search` for the feature with `responses=1` and `include_ref_by=True`. `include_ref_by` is only honored when `responses=1`. Without it, `referenced_by` is always null. A null value does not mean the feature is absent from all datasets.
+2. Read the `referenced_by` list in the result. It names every dataset that contains the feature.
+3. Choose the `dataset_id` only from that list.
+4. If the user did not name a dataset, pick the most appropriate one from the list and tell the user which one you chose and why. Prefer the following:
+   - For drug sensitivity, prefer a log2 AUC dataset over other response metrics.
+   - Otherwise, prefer the larger or more canonical screen.
+5. If the user did name a dataset and the feature is not in the list, say so. Offer the datasets that do contain it. Do not build a plot that will be empty.
+
+Do this once per feature. Reuse the result when the same feature appears in more than one plot.
 
 ## [DIMENSIONS] Dimensions
 

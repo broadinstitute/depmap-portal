@@ -37,7 +37,7 @@ def is_celery_worker_process() -> bool:
     return sys.argv[1] in _WORKER_COMMANDS
 
 
-def _set_up_provider(service: str, env_name: str):
+def _set_up_provider(service: str, env_name: str, project_id: str):
     resource = Resource.create(
         {
             "service.name": f"{service}-{env_name}",
@@ -48,9 +48,10 @@ def _set_up_provider(service: str, env_name: str):
     provider.add_span_processor(
         BatchSpanProcessor(
             CloudTraceSpanExporter(
+                project_id=project_id,
                 # Attributes with keys matching this regex will be added to exported spans as labels
                 # This is necessary to populate the service name field in GCP
-                resource_regex=r"service\..*"
+                resource_regex=r"service\..*",
             )
         )
     )
@@ -70,7 +71,7 @@ def _instrument_clients():
     CeleryInstrumentor().instrument()
 
 
-def configure_tracing(app: Flask, service: str, env_name: str):
+def configure_tracing(app: Flask, service: str, env_name: str, project_id: str):
     """Sets up a global OpenTelemetry TracerProvider exporting to Google Cloud Trace for the web
     process, and instruments Flask, requests, httpx, and Celery (the task-publishing side). Call this
     once from create_app, after the Flask app has been constructed.
@@ -81,12 +82,12 @@ def configure_tracing(app: Flask, service: str, env_name: str):
     if _tracing_disabled(env_name):
         return
 
-    _set_up_provider(service, env_name)
+    _set_up_provider(service, env_name, project_id)
     FlaskInstrumentor().instrument_app(app)
     _instrument_clients()
 
 
-def configure_celery_worker_tracing(service: str, env_name: str):
+def configure_celery_worker_tracing(service: str, env_name: str, project_id: str):
     """Sets up tracing inside a Celery worker child process, reporting under its own service name
     (e.g. "depmap-celery-<env>") so worker spans are separate from web spans. Must be called from
     the worker_process_init signal, i.e. after forking, because the BatchSpanProcessor's export
@@ -95,7 +96,7 @@ def configure_celery_worker_tracing(service: str, env_name: str):
     if _tracing_disabled(env_name):
         return
 
-    _set_up_provider(service, env_name)
+    _set_up_provider(service, env_name, project_id)
     _instrument_clients()
 
 

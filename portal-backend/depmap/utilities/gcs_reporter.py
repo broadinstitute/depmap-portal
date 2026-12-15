@@ -22,6 +22,7 @@ class ExceptionReporter:
         if service_name is not None:
             self.service_name = service_name
         self.disabled = not app.config["REPORT_EXCEPTIONS"]
+        self.project_id = app.config["GCP_LOGGING_PROJECT_ID"]
         # disabling logging to stackdriver because calling setup_logging
         # appears to override any existing logging settings and log _only_ to
         # stack driver. In addition, log to stackdriver is different than the "error tracker"
@@ -38,7 +39,9 @@ class ExceptionReporter:
         client.report_exception(http_context=build_flask_context(request))
 
     def _create_client(self):
-        return error_reporting.Client(service=self.service_name, version=build.SHA)
+        return error_reporting.Client(
+            service=self.service_name, version=build.SHA, project=self.project_id
+        )
 
     def _get_client(self):
         assert has_app_context()

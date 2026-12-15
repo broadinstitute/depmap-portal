@@ -267,6 +267,12 @@ def make_log_config(log_dir):
     }
 
 
+# GCP project that error reports and Cloud Trace data are sent to (independent of the project
+# associated with GOOGLE_APPLICATION_CREDENTIALS)
+def get_gcp_logging_project_id() -> str:
+    return os.environ.get("GCP_LOGGING_PROJECT_ID", "cds-logging")
+
+
 class Config(object):
     """Base configuration."""
 
@@ -339,6 +345,7 @@ class Config(object):
     CLOUD_CORRELATION_ENABLED = False
     CLOUD_TRACE_ENABLED = False
     PROJECT_ID = "broad-achilles"
+    GCP_LOGGING_PROJECT_ID = get_gcp_logging_project_id()
     METMAP_500_TAIGA_ID = "metmap-data-f459.4/metmap500_flattened_table"
     ANNOUNCEMENTS_PATH = os.path.join(ADDITIONAL_MOUNTS_DIR, "announcements.md")
     ANNOUNCEMENTS_FILE_PATH = os.path.join(ADDITIONAL_MOUNTS_DIR, "announcements.yaml")
@@ -382,7 +389,13 @@ class Config(object):
     # just uncomment the below
     # TURNSTILE_SITE_KEY = "1x00000000000000000000AA"
     # TURNSTILE_SECRET_KEY = "1x0000000000000000000000000000000AA"
-    TURNSTILE_BYPASS = [".*/static/.*", "^/$", "^/terms_text$", "^/search/.*"]
+    TURNSTILE_BYPASS = [
+        ".*/static/.*",
+        "^/$",
+        "^/terms_text$",
+        "^/search/.*",
+        "^/api/no-captcha/*",
+    ]
 
 
 class RemoteConfig(Config):

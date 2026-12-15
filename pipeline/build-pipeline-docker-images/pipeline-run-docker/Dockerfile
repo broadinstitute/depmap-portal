@@ -77,7 +77,7 @@ RUN python3.13 -m venv /install/dsub && \
 
 # install sparkles v5 (requires python==3.10)
 RUN python3.10 -m venv /install/sparkles && \
-    /install/sparkles/bin/pip install pip https://github.com/broadinstitute/sparklespray/releases/download/v5.18.1/sparklespray-5.18.1.tar.gz && \
+    /install/sparkles/bin/pip install pip https://github.com/broadinstitute/sparklespray/releases/download/v5.19.3/sparklespray-5.19.3.tar.gz && \
     ln -s /install/sparkles/bin/sparkles /root/.local/bin
 
 # install gcloud SDK
@@ -92,7 +92,7 @@ RUN echo "deb [signed-by=/usr/share/keyrings/cloud.google.gpg] http://packages.c
 # install conseq in virtual environment
 COPY conseq-settings /root/.conseq
 RUN python3.13 -m venv /install/conseq && \
-      /install/conseq/bin/pip install https://github.com/broadinstitute/conseq/archive/refs/tags/v2.4.0.tar.gz && \
+      /install/conseq/bin/pip install https://github.com/broadinstitute/conseq/archive/refs/tags/v3.0.1.tar.gz && \
     ln -s /install/conseq/bin/conseq /root/.local/bin
 
 # copy the conseq helper into known location

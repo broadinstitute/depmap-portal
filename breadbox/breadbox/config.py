@@ -7,6 +7,12 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 import datetime
 
 
+def get_gcp_logging_project_id() -> str:
+    """GCP project that error reports and Cloud Trace data are sent to (independent of the
+    project associated with GOOGLE_APPLICATION_CREDENTIALS)."""
+    return os.environ.get("GCP_LOGGING_PROJECT_ID", "cds-logging")
+
+
 class Settings(BaseSettings):
     breadbox_secret: str
     sqlalchemy_database_url: str
@@ -66,8 +72,13 @@ class Settings(BaseSettings):
     )
 
     # used for writing temp files as part of exports
-    gcs_credentials_path: Optional[str] = os.environ.get("GCS_CREDENTIALS_PATH")
+    gcs_credentials_path: Optional[str] = os.environ.get(
+        "GOOGLE_APPLICATION_CREDENTIALS"
+    )
     gcs_temp_path: Optional[str] = os.environ.get("GCS_TEMP_PATH")
+
+    # GCP project that error reports and Cloud Trace data are sent to
+    gcp_logging_project_id: str = get_gcp_logging_project_id()
 
     # Dev-only: where exports are written when GCS isn't configured (requires
     # BREADBOX_ENV=dev). Defaults to <compute_results_location>/parquet-export.
