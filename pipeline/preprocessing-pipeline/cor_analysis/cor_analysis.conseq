@@ -53,7 +53,7 @@ rule run_cor_analysis_pair_v2:
     run 'bash' with """
         default_url_prefix=$(awk -F "=" '/default_url_prefix/ {print $2}' "{{ inputs.sparkles_config.filename }}")
 
-        python {{ inputs.check_for_cor_complete.filename }} --file ${default_url_prefix}/{{inputs.pair.job_name}}/1/{{inputs.pair.a_given_id}}.{{inputs.pair.b_given_id}}.cor \
+        python {{ inputs.check_for_cor_complete.filename }} --no-run --file ${default_url_prefix}/{{inputs.pair.job_name}}/1/{{inputs.pair.a_given_id}}.{{inputs.pair.b_given_id}}.cor \
             {{ config.sparkles_path }} \
             --config {{ inputs.sparkles_config.filename }} \
             sub \
