@@ -3,14 +3,17 @@ import styles from "./FilesTable.scss";
 import { ReleaseFile } from "@depmap/types";
 import { VersionBadge } from "src/dataPage/components/VersionBadge";
 import { Markdown } from "@depmap/common-components";
+import { useTermsDefinitions } from "src/dataPageV2/contexts/TermsDefinitionsContext";
+import { DownloadGlyph } from "@depmap/downloads";
 
 interface FilesTableProps {
   files: ReleaseFile[];
+  releaseTerms?: string;
 }
 
 /**
- * Maximum number of plain-text characters (excluding HTML tags) shown in a
- * file description before it collapses behind a "Show more" toggle.
+- Maximum number of plain-text characters (excluding HTML tags) shown in a
+- file description before it collapses behind a "Show more" toggle.
  */
 const COLLAPSE_THRESHOLD = 110;
 
@@ -124,7 +127,11 @@ const getTruncatedHtml = (
   return { html: container.innerHTML, isTruncated: true };
 };
 
-const FilesTable: React.FC<FilesTableProps> = ({ files }) => {
+const FilesTable: React.FC<FilesTableProps> = ({
+  files,
+  releaseTerms = undefined,
+}) => {
+  const termsDefinitions = useTermsDefinitions();
   const [expandedRows, setExpandedRows] = useState<Record<string, boolean>>({});
 
   const processedRows = useMemo(
@@ -178,7 +185,7 @@ const FilesTable: React.FC<FilesTableProps> = ({ files }) => {
         </thead>
         <tbody>
           {processedRows.map(({ file, rowKey, previewHtml, isTruncated }) => {
-            const downloadHref = file.signed_url;
+            const downloadUrl = file.signed_url;
             const isExpanded = Boolean(expandedRows[rowKey]);
 
             return (
@@ -240,14 +247,13 @@ const FilesTable: React.FC<FilesTableProps> = ({ files }) => {
                   )}
                 </td>
                 <td className={styles.downloadCell}>
-                  {downloadHref ? (
-                    <a
-                      href={downloadHref}
-                      download
-                      className={styles.downloadButton}
-                    >
-                      Download
-                    </a>
+                  {downloadUrl && releaseTerms ? (
+                    <DownloadGlyph
+                      terms={releaseTerms}
+                      downloadUrl={downloadUrl}
+                      termsDefinitions={termsDefinitions}
+                      isDownloadModal
+                    />
                   ) : (
                     <span className={styles.unavailableText}>Unavailable</span>
                   )}
