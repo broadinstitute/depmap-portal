@@ -243,7 +243,7 @@ def read_parameters(filename, correlate_with_targets=False):
 
     cor_pairs = None
     if correlate_with_targets:
-        compound_metadata = tc.get(parameters["compounds_taiga_id"])
+        compound_metadata = tc.get(a_params["compounds_taiga_id"])
         cor_pairs = build_target_cor_pairs(
             compound_metadata, b_symbol_to_id, a_mat.columns, b_mat.columns
         )
