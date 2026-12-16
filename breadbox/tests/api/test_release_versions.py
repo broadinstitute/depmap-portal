@@ -1,8 +1,32 @@
 from datetime import date, timedelta
-from fastapi.testclient import TestClient
+from typing import cast
+from fastapi import FastAPI
+from unittest.mock import ANY, MagicMock, patch
+from breadbox.service.gcs import get_gcs_client
 from breadbox.db.session import SessionWithUser
+
+import pytest
+from fastapi.testclient import TestClient
 from ..utils import assert_status_ok
 from tests import factories
+
+
+@pytest.fixture
+def mock_signed_url_generator(client: TestClient):
+    """Simulate a configured GCS storage.Client and patch generate_signed_url."""
+    app = cast(FastAPI, client.app)
+    fake_client = MagicMock()
+    app.dependency_overrides[get_gcs_client] = lambda: fake_client
+
+    with patch(
+        "breadbox.service.gcs.generate_signed_url",
+        side_effect=lambda _client, gcs_path, expiration_minutes=60: (
+            f"https://signed.example.com/{gcs_path}?exp={expiration_minutes}"
+        ),
+    ) as mock_generate:
+        yield mock_generate
+
+    app.dependency_overrides.pop(get_gcs_client, None)
 
 
 class TestGet:
@@ -42,7 +66,10 @@ class TestGet:
         assert resp.json()[0]["release_name"] == "Project B"
 
     def test_get_single_release_version_and_etag(
-        self, client: TestClient, minimal_db: SessionWithUser
+        self,
+        client: TestClient,
+        minimal_db: SessionWithUser,
+        mock_signed_url_generator: MagicMock,
     ):
         """Test fetching a single release and verifying ETag/304 logic."""
         release = factories.release_version(minimal_db, version_name="ETagTest")
@@ -67,32 +94,70 @@ class TestGet:
         response = client.get("/release-versions/non-existent-uuid")
         assert response.status_code == 404
 
-    def test_get_release_version_include_files_toggle(
-        self, client: TestClient, minimal_db: SessionWithUser
+    def test_get_release_version_include_files_toggle_and_signed_urls(
+        self,
+        client: TestClient,
+        minimal_db: SessionWithUser,
+        mock_signed_url_generator: MagicMock,
     ):
-        """Verify that the include_files query param actually toggles the file list."""
+        """Verify include_files toggles files and transforms bucket_url into signed_url."""
         release = factories.release_version(
             minimal_db,
-            files=[{"file_name": "test.csv", "tags": ["crispr"], "is_main_file": True}],
+            files=[
+                {
+                    "file_name": "test.csv",
+                    "tags": ["crispr"],
+                    "is_main_file": True,
+                    "bucket_url": "gs://depmap-bucket/releases/26Q1/test.csv",
+                },
+                {
+                    "file_name": "retracted.csv",
+                    "tags": ["crispr"],
+                    "is_main_file": False,
+                    "bucket_url": None,
+                },
+            ],
         )
         release_version_id = str(release.id)
         minimal_db.flush()
         minimal_db.expunge_all()
 
-        # 1. include_files=False
+        # 1. include_files=False -> no files returned and signer is never invoked
         resp_no_files = client.get(
             f"/release-versions/{release_version_id}?include_files=False"
         )
+        assert_status_ok(resp_no_files)
         assert len(resp_no_files.json().get("files", [])) == 0
+        mock_signed_url_generator.assert_not_called()
 
         minimal_db.flush()
         minimal_db.expunge_all()
 
-        # 2. include_files=True
+        # 2. include_files=True -> active file has signed_url, retracted file has None, bucket_url omitted
         resp_with_files = client.get(
             f"/release-versions/{release_version_id}?include_files=True"
         )
-        assert len(resp_with_files.json()["files"]) == 1
+        assert_status_ok(resp_with_files)
+        files = resp_with_files.json()["files"]
+        assert len(files) == 2
+
+        files_by_name = {f["file_name"]: f for f in files}
+
+        active_file = files_by_name["test.csv"]
+        assert "bucket_url" not in active_file
+        assert (
+            active_file["signed_url"]
+            == "https://signed.example.com/gs://depmap-bucket/releases/26Q1/test.csv?exp=60"
+        )
+
+        retracted_file = files_by_name["retracted.csv"]
+        assert "bucket_url" not in retracted_file
+        assert retracted_file["signed_url"] is None
+
+        # Signer called only once (retracted file with bucket_url=None was skipped)
+        mock_signed_url_generator.assert_called_once_with(
+            ANY, "gs://depmap-bucket/releases/26Q1/test.csv", expiration_minutes=60,
+        )
 
 
 def admin_headers(settings):
@@ -114,16 +179,25 @@ class TestPost:
         assert client.get("/release-versions/").json() == []
 
     def test_create_release_version_success(
-        self, client: TestClient, minimal_db: SessionWithUser, settings
+        self,
+        client: TestClient,
+        minimal_db: SessionWithUser,
+        settings,
+        mock_signed_url_generator: MagicMock,
     ):
-        """Test successful creation of a release version."""
+        """Test successful creation of a release version and signed_url serialization."""
         payload = {
             "version_name": "26Q1",
             "release_name": "Public",
             "description": "New release",
             "content_hash": "a" * 32,
             "files": [
-                {"file_name": "data.csv", "tags": ["crispr"], "is_main_file": True}
+                {
+                    "file_name": "data.csv",
+                    "tags": ["crispr"],
+                    "is_main_file": True,
+                    "bucket_url": "gs://depmap-bucket/26Q1/data.csv",
+                }
             ],
             "release_pipelines": [{"pipeline_name": "Standard", "description": "Desc"}],
         }
@@ -134,6 +208,11 @@ class TestPost:
         data = response.json()
         assert data["version_name"] == "26Q1"
         assert len(data["files"]) == 1
+        assert "bucket_url" not in data["files"][0]
+        assert (
+            data["files"][0]["signed_url"]
+            == "https://signed.example.com/gs://depmap-bucket/26Q1/data.csv?exp=60"
+        )
 
     def test_create_release_version_conflict(
         self, client: TestClient, minimal_db: SessionWithUser, settings

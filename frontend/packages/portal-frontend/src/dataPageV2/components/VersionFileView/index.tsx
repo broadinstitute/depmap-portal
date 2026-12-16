@@ -81,12 +81,14 @@ const VersionFileView: React.FC<VersionFileViewProps> = ({
                 title="Primary Files"
                 subtitle="Core release datasets and primary matrices"
                 files={primaryFiles}
+                releaseTerms={version.terms}
                 variant="primary"
               />
               <FileGroupSection
                 title="Supplemental Files"
                 subtitle="Supporting metadata, mappings, and auxiliary files"
                 files={secondaryFiles}
+                releaseTerms={version.terms}
                 variant="supplemental"
               />
             </>

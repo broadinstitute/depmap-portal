@@ -5,7 +5,7 @@ export interface ReleaseFile {
   tags?: string[];
   size?: string;
   description?: string;
-  bucket_url?: string;
+  signed_url?: string;
   version?: number;
 }
 
@@ -15,6 +15,8 @@ export interface ReleaseVersion {
   version_name: string;
   version_date?: string;
   description?: string;
+  funding?: string;
+  terms?: string;
   files?: ReleaseFile[];
 }
 
