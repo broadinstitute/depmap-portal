@@ -15,6 +15,8 @@ export interface ReleaseVersion {
   version_name: string;
   version_date?: string;
   description?: string;
+  funding?: string;
+  terms?: string;
   files?: ReleaseFile[];
 }
 

@@ -16,6 +16,9 @@ const VersionHeader: React.FC<VersionHeaderProps> = ({ version, onBack }) => {
       })
     : null;
 
+  const trimmedFunding = version.funding?.trim();
+  const hasBodyContent = Boolean(version.description || trimmedFunding);
+
   return (
     <>
       <div className={styles.topNavBar}>
@@ -36,7 +39,7 @@ const VersionHeader: React.FC<VersionHeaderProps> = ({ version, onBack }) => {
       <section aria-label="Release Information" className={styles.overviewCard}>
         <div
           className={`${styles.overviewHeader} ${
-            version.description ? styles.withDescription : ""
+            hasBodyContent ? styles.withDescription : ""
           }`}
         >
           <div className={styles.overviewTitleGroup}>
@@ -61,6 +64,13 @@ const VersionHeader: React.FC<VersionHeaderProps> = ({ version, onBack }) => {
             className={styles.description}
             dangerouslySetInnerHTML={{ __html: version.description }}
           />
+        )}
+
+        {trimmedFunding && (
+          <div className={styles.fundingSection}>
+            <span className={styles.fundingLabel}>Funding</span>
+            <p className={styles.fundingText}>{trimmedFunding}</p>
+          </div>
         )}
       </section>
     </>
