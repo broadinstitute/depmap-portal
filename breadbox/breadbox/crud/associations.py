@@ -25,6 +25,11 @@ def _validate_association_table(
         assoc_dataset_given_ids = packed_cor_tables.get_given_ids(filename, dim)
         missing = expected_given_ids.difference(assoc_dataset_given_ids)
         if len(missing) > 0:
+            import pickle
+
+            with open("/tmp/debug.pickle", "wb") as fd:
+                pickle.dump([expected_given_ids, assoc_dataset_given_ids], fd)
+
             assoc_sample = sorted(assoc_dataset_given_ids)[:10]
             expected_sample = sorted(expected_given_ids)[:10]
             missing_sample = sorted(missing)[:10]
