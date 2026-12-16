@@ -22,7 +22,7 @@ rule run_compound_target_cor_analysis:
     resources: {'slots': "0.05"} # let up to 20 of these run in parallel
 
     inputs:
-        pair={'type': 'cor_input_pair', "a_given_id":"Prism_oncology_unified_viability", "b_given_id": "Chronos_Combined"},
+        pair={'type': 'cor_input_pair', "a_given_id":"PRISMOncologyReferenceUnifiedLog2AUCMatrix", "b_given_id": "Chronos_Combined"},
         script=fileref("correlation_with_qvalue.py"),
         sparkles_config=fileref('../../sparkles-config'),
         taiga_token={'type': 'config-file', 'name': 'taiga-token'},
