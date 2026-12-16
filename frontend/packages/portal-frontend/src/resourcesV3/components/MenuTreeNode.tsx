@@ -1,10 +1,13 @@
 import * as React from "react";
 import { useState } from "react";
 import { ListGroup, ListGroupItem, Panel } from "react-bootstrap";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { CmsMenu, CmsPostSummary } from "@depmap/types";
 import styles from "src/resourcesV3/styles/ResourcesV3Page.scss";
-import { menuContainsPostSlug } from "src/resourcesV3/utils/menuTree";
+import {
+  menuContainsMenuSlug,
+  menuContainsPostSlug,
+} from "src/resourcesV3/utils/menuTree";
 
 // Only indent up to this many nesting levels (0-indexed); anything deeper
 // than this just reuses the deepest level's indentation.
@@ -16,6 +19,7 @@ interface MenuTreeNodeProps {
   menu: CmsMenu;
   slugToPostSummary: Record<string, CmsPostSummary>;
   selectedPostSlug: string | null;
+  selectedMenuSlug: string | null;
   depth?: number;
 }
 
@@ -23,9 +27,13 @@ export default function MenuTreeNode({
   menu,
   slugToPostSummary,
   selectedPostSlug,
+  selectedMenuSlug,
   depth = 0,
 }: MenuTreeNodeProps) {
-  const isDefaultExpanded = menuContainsPostSlug(menu, selectedPostSlug);
+  const navigate = useNavigate();
+  const isDefaultExpanded =
+    menuContainsPostSlug(menu, selectedPostSlug) ||
+    menuContainsMenuSlug(menu, selectedMenuSlug);
   const [isOpen, setIsOpen] = useState(isDefaultExpanded);
   const indentPx = Math.min(depth, MAX_INDENT_DEPTH) * INDENT_PER_DEPTH_PX;
   // Posts belong to this menu, one level deeper than its own title, so they
@@ -44,7 +52,10 @@ export default function MenuTreeNode({
       <Panel.Heading>
         <Panel.Toggle
           componentClass="div"
-          className={`${styles.navRow} ${styles.panelHeading}`}
+          className={`${styles.navRow} ${styles.panelHeading} ${
+            selectedMenuSlug === menu.slug ? styles.selectedMenu : ""
+          }`}
+          onClick={() => navigate(`/resources-v3/${menu.slug}`)}
         >
           <span
             className={styles.headingTitle}
@@ -73,6 +84,7 @@ export default function MenuTreeNode({
               menu={child}
               slugToPostSummary={slugToPostSummary}
               selectedPostSlug={selectedPostSlug}
+              selectedMenuSlug={selectedMenuSlug}
               depth={depth + 1}
             />
           ))}

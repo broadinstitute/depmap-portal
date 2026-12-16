@@ -1,3 +1,4 @@
+import re
 from oauthlib.oauth2 import BackendApplicationClient
 from requests_oauthlib import OAuth2Session
 from collections import namedtuple
@@ -13,6 +14,30 @@ Protein = namedtuple(
     "Protein",
     "image bioactive_compounds druggable_structure druggable_by_ligand_based_assessment enzyme synopsis_url",
 )
+
+
+_LEGACY_RCSB_CHAIN_IMAGE_RE = re.compile(
+    r"^https?://cdn\.rcsb\.org/images/structures/(?P<pdb_id>[^/_]+)_chain-(?P<chain>[^/.]+)\.jpe?g$",
+    re.IGNORECASE,
+)
+
+
+def rcsb_chain_image_url(pdb_id: str, chain: str) -> str:
+    pdb_id = pdb_id.strip().lower()
+    if not pdb_id.startswith("pdb_"):
+        pdb_id = f"pdb_0000{pdb_id}"  # 6XRE -> pdb_00006xre
+    return f"https://cdn.rcsb.org/images/structures/pdb/{pdb_id}_chain-{chain}.jpeg"
+
+
+def _fix_image_url(image):
+    """CanSAR returns the legacy RCSB chain-image URL format, which no longer
+    works. Rewrite it to the current format; leave anything else untouched."""
+    if not image:
+        return image
+    match = _LEGACY_RCSB_CHAIN_IMAGE_RE.match(image)
+    if match is None:
+        return image
+    return rcsb_chain_image_url(match.group("pdb_id"), match.group("chain"))
 
 
 def _create_client(
@@ -43,7 +68,7 @@ def parse_protein_response(data):
     uniprot_id = data["data"]["cansar_db"]["id"]
     features = data["data"]["cansar_db"]["features"]
     return Protein(
-        image=data["data"]["cansar_db"]["image"],
+        image=_fix_image_url(data["data"]["cansar_db"]["image"]),
         bioactive_compounds=features["bioactive_compounds"],
         druggable_structure=features["druggable_structure"],
         druggable_by_ligand_based_assessment=features[

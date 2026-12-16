@@ -1,11 +1,12 @@
 import * as React from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PanelGroup } from "react-bootstrap";
-import { useLocation, useParams } from "react-router-dom";
+import { Link, useLocation, useParams } from "react-router-dom";
 import { Markdown, Spinner } from "@depmap/common-components";
 import { breadboxAPI, cached } from "@depmap/api";
 import { CmsMenu, CmsPost, CmsPostSummary } from "@depmap/types";
 import styles from "src/resourcesV3/styles/ResourcesV3Page.scss";
+import { findMenuBySlug } from "src/resourcesV3/utils/menuTree";
 import MenuTreeNode from "./MenuTreeNode";
 
 export default function ResourcesV3Page() {
@@ -50,6 +51,12 @@ export default function ResourcesV3Page() {
     ? slugToPostSummary[selectedPostSlug]
     : undefined;
 
+  // URLs share one namespace: a slug is a post if one exists, else a category.
+  const selectedMenu =
+    selectedPostSlug && !selectedPostSummary && menus
+      ? findMenuBySlug(menus, selectedPostSlug)
+      : undefined;
+
   useEffect(() => {
     if (!selectedPostSummary || postCache[selectedPostSummary.id]) {
       return;
@@ -89,7 +96,7 @@ export default function ResourcesV3Page() {
     ? postCache[selectedPostSummary.id]
     : undefined;
 
-  const selectedPostTitle = selectedPostSummary?.title;
+  const selectedPostTitle = selectedPostSummary?.title || selectedMenu?.title;
 
   useEffect(() => {
     if (!selectedPostTitle) {
@@ -163,12 +170,36 @@ export default function ResourcesV3Page() {
                 key={menu.slug}
                 menu={menu}
                 slugToPostSummary={slugToPostSummary}
-                selectedPostSlug={selectedPostSlug}
+                selectedPostSlug={selectedPostSummary ? selectedPostSlug : null}
+                selectedMenuSlug={selectedMenu ? selectedMenu.slug : null}
               />
             ))}
           </PanelGroup>
         </section>
         <section className={`col-md-9 ${styles.postContentContainer}`}>
+          {selectedMenu && (
+            <div className={styles.postContent}>
+              <h1 className={styles.postTitle}>{selectedMenu.title}</h1>
+              <ul className={styles.categoryLinks}>
+                {selectedMenu.child_menus.map((child) => (
+                  <li key={`menu-${child.slug}`}>
+                    <Link to={`/resources-v3/${child.slug}`}>
+                      {child.title}
+                    </Link>
+                  </li>
+                ))}
+                {selectedMenu.posts.map((slug) => {
+                  const post = slugToPostSummary[slug];
+
+                  return post ? (
+                    <li key={`post-${slug}`}>
+                      <Link to={`/resources-v3/${slug}`}>{post.title}</Link>
+                    </li>
+                  ) : null;
+                })}
+              </ul>
+            </div>
+          )}
           {selectedPostSummary && (
             <div className={styles.postContent} ref={postContentRef}>
               <h1 className={styles.postTitle}>{selectedPostSummary.title}</h1>
