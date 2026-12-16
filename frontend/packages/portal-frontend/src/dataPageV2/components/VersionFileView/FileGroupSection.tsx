@@ -7,6 +7,7 @@ interface FileGroupSectionProps {
   title: string;
   subtitle: string;
   files: ReleaseFile[];
+  releaseTerms?: string;
   variant?: "primary" | "supplemental";
 }
 
@@ -15,6 +16,7 @@ const FileGroupSection: React.FC<FileGroupSectionProps> = ({
   subtitle,
   files,
   variant = "primary",
+  releaseTerms = undefined,
 }) => {
   if (files.length === 0) return null;
 
@@ -32,7 +34,7 @@ const FileGroupSection: React.FC<FileGroupSectionProps> = ({
         </div>
         <span className={styles.fileGroupSubtitle}>{subtitle}</span>
       </div>
-      <FilesTable files={files} />
+      <FilesTable files={files} releaseTerms={releaseTerms} />
     </div>
   );
 };
