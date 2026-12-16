@@ -23,13 +23,13 @@ def _validate_association_table(
 
     def check_given_ids(expected_given_ids: set[str], dim: str):
         assoc_dataset_given_ids = packed_cor_tables.get_given_ids(filename, dim)
-        missing = expected_given_ids.difference(assoc_dataset_given_ids)
-        if len(missing) > 0:
-            assoc_sample = sorted(assoc_dataset_given_ids)[:10]
-            expected_sample = sorted(expected_given_ids)[:10]
-            missing_sample = sorted(missing)[:10]
+        # It's fine for the association table to lack IDs that are in the dataset.
+        # It's not okay for it to contain IDs that are not in the dataset.
+        unexpected = set(assoc_dataset_given_ids).difference(expected_given_ids)
+        if len(unexpected) > 0:
+            unexpected_sample = sorted(unexpected)[:10]
             raise UserError(
-                f"The given IDs in the association table do not match the IDs in the dataset. ({len(missing)} IDs missing). Examples from association table: {assoc_sample}, examples from dataset: {expected_sample}, examples of missing IDs: {missing_sample}"
+                f"The association table contains {len(unexpected)} IDs (dimension {dim}) that are not in the dataset. Examples: {unexpected_sample}"
             )
 
     try:
