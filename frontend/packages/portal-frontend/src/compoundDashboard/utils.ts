@@ -18,26 +18,6 @@ export const getDatasetLabelFromId = (datasetId: string) => {
   return "Unknown";
 };
 
-export const getDatasetIdFromLabel = (datasetLabel: string) => {
-  if (datasetLabel === "Repurposing") {
-    return "Rep_all_single_pt";
-  }
-
-  if (datasetLabel === "OncRef Seq") {
-    return "Prism_oncology_seq_AUC";
-  }
-
-  if (datasetLabel === "OncRef Lum") {
-    return "Prism_oncology_AUC";
-  }
-
-  if (datasetLabel === "OncRef Unified") {
-    return "Prism_oncology_unified_AUC";
-  }
-
-  return "Unknown";
-};
-
 export const COMPOUND_DASHBOARD_DATASET_IDS = [
   "Prism_oncology_unified_AUC",
   "Prism_oncology_seq_AUC",
@@ -48,17 +28,15 @@ export const COMPOUND_DASHBOARD_DATASET_IDS = [
 const normalize = (text: string) =>
   text.trim().replace(/\s+/g, " ").toLowerCase();
 
-// Resolves the `dataset` query parameter (e.g. "?dataset=OncRef Seq") to a
-// dataset ID. Accepts a dataset label (case-insensitive) or a raw dataset ID.
-// Returns null when the parameter is absent or doesn't match anything.
-export const getDatasetIdFromQuery = (search: string) => {
-  const param = new URLSearchParams(search).get("dataset");
-
-  if (!param) {
+// Finds the dataset ID matching a dataset label (e.g. "OncRef Seq"). Matching
+// is case-insensitive and also accepts a raw dataset ID. Returns null when
+// the label is empty or doesn't match anything.
+export const findDatasetId = (label: string | null | undefined) => {
+  if (!label) {
     return null;
   }
 
-  const wanted = normalize(param);
+  const wanted = normalize(label);
 
   return (
     COMPOUND_DASHBOARD_DATASET_IDS.find(
