@@ -157,3 +157,50 @@ $depmap-slate: #64748b;
   color: #3b4754;
   white-space: pre-line;
 }
+
+.citationSection {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid #e5e7eb; // optional, match fundingSection if it has one
+  background-color: transparent;
+}
+
+.citationLabel {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #6b7280; // match .fundingLabel color
+  margin-bottom: 4px;
+}
+
+.citationText {
+  background-color: transparent;
+  color: inherit;
+  font-size: 14px;
+  line-height: 1.5;
+
+  // Override github-markdown-css / inner <Markdown> wrapper background & defaults
+  :global(.markdown-body) {
+    background-color: transparent;
+    color: inherit;
+    font-size: inherit;
+    line-height: inherit;
+  }
+
+  h4 {
+    margin: 0 0 4px;
+    font-size: 14px;
+    font-weight: 600;
+    color: inherit;
+  }
+
+  p {
+    margin: 0;
+  }
+
+  p + h4 {
+    margin-top: 10px;
+  }
+}

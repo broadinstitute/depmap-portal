@@ -1,6 +1,12 @@
 import React from "react";
 import { ReleaseVersion } from "@depmap/types";
 import styles from "./VersionHeader.scss";
+import { Markdown } from "@depmap/common-components";
+
+interface VersionHeaderProps {
+  version: ReleaseVersion;
+  onBack: () => void;
+}
 
 interface VersionHeaderProps {
   version: ReleaseVersion;
@@ -17,7 +23,10 @@ const VersionHeader: React.FC<VersionHeaderProps> = ({ version, onBack }) => {
     : null;
 
   const trimmedFunding = version.funding?.trim();
-  const hasBodyContent = Boolean(version.description || trimmedFunding);
+  const trimmedCitation = version.citation?.trim();
+  const hasBodyContent = Boolean(
+    version.description || trimmedFunding || trimmedCitation
+  );
 
   return (
     <>
@@ -64,6 +73,15 @@ const VersionHeader: React.FC<VersionHeaderProps> = ({ version, onBack }) => {
             className={styles.description}
             dangerouslySetInnerHTML={{ __html: version.description }}
           />
+        )}
+
+        {trimmedCitation && (
+          <div className={styles.citationSection}>
+            <span className={styles.citationLabel}>Citation</span>
+            <div className={styles.citationText}>
+              <Markdown>{trimmedCitation}</Markdown>
+            </div>
+          </div>
         )}
 
         {trimmedFunding && (
