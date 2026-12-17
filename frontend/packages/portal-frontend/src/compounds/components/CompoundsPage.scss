@@ -1,0 +1,103 @@
+// Page layout mirrors the compound dashboard: filters on the left, the main
+// visual (here, the table) on the right.
+.page {
+  display: flex;
+  flex-direction: column;
+  max-width: 1920px;
+  margin: 2px auto;
+  padding: 20px;
+  height: calc(100vh - 50px);
+}
+
+.header {
+  padding-left: 20px;
+
+  h1 {
+    font-size: 42px;
+    font-weight: bold;
+    margin: 0 0 28px 0;
+  }
+}
+
+.main {
+  display: flex;
+}
+
+.filters {
+  display: flex;
+  flex-direction: column;
+  min-width: 180px;
+  width: 222px;
+  margin-top: 23px;
+  height: calc(100vh - 191px);
+}
+
+.filtersTitle {
+  display: flex;
+  justify-content: space-between;
+  padding: 4px 8px 4px 14px;
+  border-bottom: 2px solid #b8b8b8;
+
+  span {
+    font-size: 14px;
+    text-transform: uppercase;
+  }
+}
+
+.resetButton {
+  border: none;
+  background-color: transparent;
+  padding: 0;
+  color: #8b8b8b;
+  font-size: 12px;
+
+  &:hover {
+    color: #000;
+  }
+
+  &:disabled {
+    color: #ccc;
+  }
+}
+
+.filtersBody {
+  padding: 10px 14px;
+  overflow-y: auto;
+}
+
+.filterLabel {
+  margin-bottom: 4px;
+  color: #585858;
+}
+
+.content {
+  flex-grow: 1;
+  min-width: 0;
+  margin: 23px 14px 0;
+  height: calc(100vh - 191px);
+}
+
+// Every virtualized row in the table is its own `display: table`, so borders
+// only collapse within a row. Adjacent rows' bottom/top borders then stack into
+// a 2px line, and the sticky first column (which draws its edges with an
+// outline instead) disagrees with the rest by a pixel.
+//
+// Draw the row separator the same way for every cell instead: no horizontal
+// borders, and a 1px inset line along the bottom edge of the cell's own box.
+// The header already draws the line above the first row.
+.table {
+  td {
+    border-top: none;
+    border-bottom: none;
+    box-shadow: inset 0 -1px 0 #ccc;
+  }
+
+  // The sticky first column (positioned with an inline `left`). Replace its
+  // outline with inset lines so its bottom edge lines up with the other cells'
+  // and its right edge still travels with the cell when scrolling sideways.
+  td[style*="left"] {
+    outline: none;
+    border-right-color: transparent;
+    box-shadow: inset 0 -1px 0 #ccc, inset -1px 0 0 #ccc;
+  }
+}

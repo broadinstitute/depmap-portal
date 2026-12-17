@@ -1,28 +1,34 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { breadboxAPI } from "@depmap/api";
 import { toPortalLink } from "@depmap/globals";
+import SliceTable from "@depmap/slice-table";
+import type { CustomColumn } from "@depmap/slice-table";
+import type { SliceQuery } from "@depmap/types";
+import PlotlyLoader from "src/plot/components/PlotlyLoader";
+import styles from "./CompoundsPage.scss";
 
-type Columns = { [column: string]: Record<string, any> };
+type CellArgs = { getValue: () => unknown };
 
-const DATASET_ID = "compound_v2_metadata";
+const INDEX_TYPE = "compound_v2";
+const METADATA_DATASET_ID = "compound_v2_metadata";
 
-const PAGE_SIZE = 50;
-const SEARCH_DEBOUNCE_MS = 250;
-const SEARCH_COLUMNS = ["label", "CompoundID", "TargetOrMechanism", "Synonyms"];
-
-// A derived column: gene symbols looked up from EntrezIDsOfTargets.
-const TARGETS_COLUMN = "targets";
-const ENTREZ_COLUMN = "EntrezIDsOfTargets";
-
-const DISPLAY_COLUMNS = [
-  "CompoundID",
-  "label",
+// The table's own id and label columns already show the compound's ID and name.
+const METADATA_COLUMNS = [
   "TargetOrMechanism",
-  TARGETS_COLUMN,
+  "EntrezIDsOfTargets",
   "Synonyms",
   "ChEMBLID",
   "PubChemCID",
 ];
+
+// Hoisted so the prop is referentially stable.
+const HIDDEN_DATASETS = new Set([METADATA_DATASET_ID]);
+
+const INITIAL_SLICES: SliceQuery[] = METADATA_COLUMNS.map((identifier) => ({
+  dataset_id: METADATA_DATASET_ID,
+  identifier_type: "column",
+  identifier,
+}));
 
 // Synonyms may arrive as a JSON-encoded list (or an actual array).
 function formatSynonyms(value: unknown) {
@@ -39,38 +45,10 @@ function formatSynonyms(value: unknown) {
   return Array.isArray(parsed) ? parsed.join(", ") : formatCell(parsed);
 }
 
-const AUC_UNITS = ["auc", "log2(auc)"];
+// Datasets opt in to appearing in the compound list by setting this metadata
+// field; its value is the label shown for the dataset.
+const DATASET_LABEL_METADATA_KEY = "compound_table_dataset_label";
 
-// Datasets whose names contain any of these (case-insensitive) are excluded.
-const EXCLUDED_NAME_TERMS = ["predicted", " lum ", " seq "];
-
-function isExcludedName(name: string) {
-  const lower = name.toLowerCase();
-  return EXCLUDED_NAME_TERMS.some((term) => lower.includes(term));
-}
-
-// Names look like "CTD^2 (log2 AUC)"; drop the parenthesized units.
-function stripParentheses(name: string) {
-  return name
-    .replace(/\([^)]*\)/g, "")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
-// Map verbose dataset names (after stripping parentheses) to display labels.
-const DISPLAY_NAME_RULES: [RegExp, string][] = [
-  [/^PRISM Repurposing Secondary$/i, "PRISM Repurposing"],
-  [/^PRISM OncRef\b.*$/i, "PRISM OncRef"],
-];
-
-function displayName(name: string) {
-  const stripped = stripParentheses(name);
-  const rule = DISPLAY_NAME_RULES.find(([pattern]) => pattern.test(stripped));
-
-  return rule ? rule[1] : stripped;
-}
-
-// Returns display name -> set of feature IDs in the dataset(s) with that name.
 // Gene identifiers are Entrez IDs; the label is the gene symbol.
 async function fetchEntrezToSymbol() {
   const genes = await breadboxAPI.getDimensionTypeIdentifiers("gene");
@@ -78,35 +56,31 @@ async function fetchEntrezToSymbol() {
   return new Map(genes.map((gene) => [String(gene.id), gene.label]));
 }
 
-async function fetchAucDatasetFeatures() {
+// Returns dataset label -> set of feature IDs in that dataset.
+async function fetchCompoundListDatasetFeatures() {
   const datasets = await breadboxAPI.getDatasets({
     feature_type: "compound_v2",
   });
 
-  const aucDatasets = datasets.filter(
-    (d) =>
-      d.format === "matrix_dataset" &&
-      AUC_UNITS.includes(d.units.trim().toLowerCase()) &&
-      !isExcludedName(d.name)
-  );
+  const labeled = datasets.flatMap((d) => {
+    const label = d.dataset_metadata?.[DATASET_LABEL_METADATA_KEY];
 
-  const featureLists = await Promise.all(
-    aucDatasets.map((d) => breadboxAPI.getDatasetFeatures(d.id))
-  );
-
-  // Different versions may share a display name (e.g. different units), so
-  // merge their features under one entry.
-  const result = new Map<string, Set<string>>();
-
-  aucDatasets.forEach((d, i) => {
-    const name = displayName(d.name);
-    const ids = result.get(name) || new Set<string>();
-
-    featureLists[i].forEach((feature) => ids.add(feature.id));
-    result.set(name, ids);
+    return typeof label === "string" && label.trim()
+      ? [{ id: d.id, label: label.trim() }]
+      : [];
   });
 
-  return result;
+  const featureLists = await Promise.all(
+    labeled.map((d) => breadboxAPI.getDatasetFeatures(d.id))
+  );
+
+  // Labels are expected to be unique across datasets.
+  return new Map(
+    labeled.map((d, i) => [
+      d.label,
+      new Set(featureLists[i].map((feature) => feature.id)),
+    ])
+  );
 }
 
 // Each dataset gets a stable color (by its position in the names list) so it
@@ -139,16 +113,28 @@ function DatasetPill({
     ...color,
     display: "inline-block",
     padding: "1px 10px",
-    margin: "2px 4px 2px 0",
+    margin: onClick ? "4px 6px 4px 2px" : "0 4px 0 0",
     borderRadius: 999,
     fontSize: 12,
     whiteSpace: "nowrap",
     border: "none",
   };
 
-  // Static pill (used in table rows).
+  // Static pill (used in table rows). No vertical margin: table rows have a
+  // fixed height, and extra margin makes the pills wrap onto a second line.
   if (!onClick) {
-    return <span style={style}>{name}</span>;
+    return (
+      <span
+        style={{
+          ...style,
+          padding: "0 10px",
+          lineHeight: "18px",
+          verticalAlign: "middle",
+        }}
+      >
+        {name}
+      </span>
+    );
   }
 
   // Toggleable pill (used as a filter). Unselected ones are dimmed.
@@ -217,44 +203,6 @@ function IdLinks({
   );
 }
 
-function targetSymbols(
-  entrezValue: unknown,
-  entrezToSymbol: Map<string, string>
-) {
-  // Fall back to the raw Entrez ID when a gene is unknown.
-  return parseIds(entrezValue).map((id) => entrezToSymbol.get(id) || id);
-}
-
-function renderCell(
-  column: string,
-  value: unknown,
-  entrezValue: unknown,
-  entrezToSymbol: Map<string, string>
-) {
-  if (column === TARGETS_COLUMN) {
-    return (
-      <IdLinks
-        ids={targetSymbols(entrezValue, entrezToSymbol)}
-        makeUrl={(symbol) =>
-          toPortalLink(`/gene/${encodeURIComponent(symbol)}`)
-        }
-      />
-    );
-  }
-
-  if (column === "Synonyms") {
-    return formatSynonyms(value);
-  }
-
-  const makeUrl = LINK_BUILDERS[column];
-
-  if (makeUrl) {
-    return <IdLinks ids={parseIds(value)} makeUrl={makeUrl} />;
-  }
-
-  return formatCell(value);
-}
-
 function formatCell(value: unknown) {
   if (value === null || value === undefined) {
     return "";
@@ -264,7 +212,6 @@ function formatCell(value: unknown) {
 }
 
 function CompoundsPage() {
-  const [data, setData] = useState<Columns | null>(null);
   const [datasetFeatures, setDatasetFeatures] = useState<Map<
     string,
     Set<string>
@@ -274,28 +221,14 @@ function CompoundsPage() {
     string
   > | null>(null);
   const [error, setError] = useState<string | null>(null);
-  // `searchInput` tracks the text box; `searchText` trails it by a short delay
-  // so filtering doesn't run on every keystroke.
-  const [searchInput, setSearchInput] = useState("");
-  const [searchText, setSearchText] = useState("");
-  const [page, setPage] = useState(0);
   const [selectedDatasets, setSelectedDatasets] = useState<string[]>([]);
 
   useEffect(() => {
     let cancelled = false;
 
-    Promise.all([
-      breadboxAPI.getTabularDatasetData(DATASET_ID, {
-        columns: DISPLAY_COLUMNS.filter((c) => c !== TARGETS_COLUMN).concat(
-          ENTREZ_COLUMN
-        ),
-      }),
-      fetchEntrezToSymbol(),
-      fetchAucDatasetFeatures(),
-    ])
-      .then(([result, symbols, features]) => {
+    Promise.all([fetchEntrezToSymbol(), fetchCompoundListDatasetFeatures()])
+      .then(([symbols, features]) => {
         if (!cancelled) {
-          setData(result);
           setEntrezToSymbol(symbols);
           setDatasetFeatures(features);
         }
@@ -311,88 +244,108 @@ function CompoundsPage() {
     };
   }, []);
 
-  useEffect(() => {
-    const timeout = window.setTimeout(
-      () => setSearchText(searchInput),
-      SEARCH_DEBOUNCE_MS
-    );
-
-    return () => window.clearTimeout(timeout);
-  }, [searchInput]);
-
-  useEffect(() => {
-    setPage(0);
-  }, [searchText, selectedDatasets]);
-
   const allDatasetNames = useMemo(
     () => (datasetFeatures ? Array.from(datasetFeatures.keys()) : []),
     [datasetFeatures]
   );
 
-  const columns = useMemo(
-    () =>
-      data
-        ? DISPLAY_COLUMNS.filter(
-            (column) => column === TARGETS_COLUMN || column in data
-          )
-        : [],
-    [data]
+  // The one computed column. The table's row ID is the compound ID, which is
+  // also the feature ID in the datasets.
+  const customColumns = useMemo<CustomColumn[]>(
+    () => [
+      {
+        id: "datasets",
+        header: () => "Datasets",
+        csvHeader: "Datasets",
+        width: 320,
+        accessorFn: (row) =>
+          allDatasetNames
+            .filter((name) => datasetFeatures?.get(name)?.has(String(row.id)))
+            .join(", "),
+        cell: ({ row }) => {
+          const names = allDatasetNames.filter((name) =>
+            datasetFeatures?.get(name)?.has(row.id)
+          );
+
+          return (
+            <div
+              title={names.join(", ")}
+              style={{
+                // Table rows are a fixed 35px with 7px of padding, leaving
+                // 21px; content any taller makes rows overlap their borders.
+                height: 21,
+                lineHeight: "21px",
+                whiteSpace: "nowrap",
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+              }}
+            >
+              {names.map((name) => (
+                <DatasetPill
+                  key={name}
+                  name={name}
+                  colorIndex={allDatasetNames.indexOf(name)}
+                />
+              ))}
+            </div>
+          );
+        },
+      },
+    ],
+    [allDatasetNames, datasetFeatures]
   );
 
-  // One entry per compound, with its datasets and searchable text precomputed.
-  const rows = useMemo(() => {
-    if (!data || !datasetFeatures || !entrezToSymbol) {
-      return [];
+  // Scopes the table to compounds present in every selected dataset.
+  const implicitFilter = useMemo(() => {
+    if (selectedDatasets.length === 0) {
+      return undefined;
     }
 
-    const rowIds = Array.from(
-      new Set(columns.flatMap((column) => Object.keys(data[column] || {})))
-    );
+    return ({ id }: { id: string }) =>
+      selectedDatasets.every((name) => datasetFeatures?.get(name)?.has(id));
+  }, [selectedDatasets, datasetFeatures]);
 
-    return rowIds.map((rowId) => {
-      const datasets = allDatasetNames.filter((name) =>
-        datasetFeatures.get(name)?.has(data.CompoundID?.[rowId])
-      );
+  const getColumnDisplayOptions = useMemo(
+    () => (sliceQuery: SliceQuery) => {
+      const { identifier } = sliceQuery;
 
-      const searchable = SEARCH_COLUMNS.map((column) =>
-        column === "Synonyms"
-          ? formatSynonyms(data[column]?.[rowId])
-          : formatCell(data[column]?.[rowId])
-      )
-        .concat(targetSymbols(data[ENTREZ_COLUMN]?.[rowId], entrezToSymbol))
-        .join("\n")
-        .toLowerCase();
+      if (identifier === "Synonyms") {
+        return {
+          width: 300,
+          cell: (args: CellArgs) => formatSynonyms(args.getValue()),
+        };
+      }
 
-      return { rowId, datasets, searchable };
-    });
-  }, [data, datasetFeatures, entrezToSymbol, columns, allDatasetNames]);
+      if (identifier === "EntrezIDsOfTargets") {
+        return {
+          header: () => "Targets",
+          cell: (args: CellArgs) => (
+            <IdLinks
+              ids={parseIds(args.getValue()).map(
+                (id) => entrezToSymbol?.get(id) || id
+              )}
+              makeUrl={(symbol) =>
+                toPortalLink(`/gene/${encodeURIComponent(symbol)}`)
+              }
+            />
+          ),
+        };
+      }
 
-  const visibleRows = useMemo(() => {
-    const terms = searchText.toLowerCase().split(/\s+/).filter(Boolean);
+      const makeUrl = LINK_BUILDERS[identifier];
 
-    return rows.filter(
-      (row) =>
-        // Every search term must appear somewhere in the searchable columns.
-        terms.every((term) => row.searchable.includes(term)) &&
-        // The compound must be in every selected dataset.
-        selectedDatasets.every((name) => row.datasets.includes(name))
-    );
-  }, [rows, searchText, selectedDatasets]);
+      if (makeUrl) {
+        return {
+          cell: (args: CellArgs) => (
+            <IdLinks ids={parseIds(args.getValue())} makeUrl={makeUrl} />
+          ),
+        };
+      }
 
-  const pageCount = Math.max(1, Math.ceil(visibleRows.length / PAGE_SIZE));
-  const currentPage = Math.min(page, pageCount - 1);
-  const pageRows = visibleRows.slice(
-    currentPage * PAGE_SIZE,
-    (currentPage + 1) * PAGE_SIZE
+      return null;
+    },
+    [entrezToSymbol]
   );
-
-  if (error) {
-    return <div className="container">Failed to load compounds: {error}</div>;
-  }
-
-  if (!data || !datasetFeatures || !entrezToSymbol) {
-    return <div className="container">Loading…</div>;
-  }
 
   const toggleDataset = (name: string) => {
     setSelectedDatasets((prev) =>
@@ -400,108 +353,57 @@ function CompoundsPage() {
     );
   };
 
+  if (error) {
+    return <div className="container">Failed to load compounds: {error}</div>;
+  }
+
   return (
-    <div className="container-fluid">
-      <h1>Compounds</h1>
-      <div style={{ marginBottom: 12 }}>
-        <input
-          type="search"
-          className="form-control"
-          style={{ maxWidth: 480, marginBottom: 8 }}
-          placeholder="Search name, ID, target/mechanism, targets or synonyms"
-          value={searchInput}
-          onChange={(e) => setSearchInput(e.target.value)}
-        />
-        <div>
-          <span style={{ marginRight: 8 }}>Datasets (must be in all):</span>
-          {allDatasetNames.map((name, i) => (
-            <DatasetPill
-              key={name}
-              name={name}
-              colorIndex={i}
-              selected={selectedDatasets.includes(name)}
-              onClick={() => toggleDataset(name)}
-            />
-          ))}
-          {selectedDatasets.length > 0 && (
+    <div className={styles.page}>
+      <header className={styles.header}>
+        <h1>Compounds</h1>
+      </header>
+      <main className={styles.main}>
+        <section className={styles.filters}>
+          <div className={styles.filtersTitle}>
+            <span>Datasets</span>
             <button
               type="button"
-              className="btn btn-link btn-sm"
+              className={styles.resetButton}
+              disabled={selectedDatasets.length === 0}
               onClick={() => setSelectedDatasets([])}
             >
-              clear
+              reset all
             </button>
-          )}
-        </div>
-        <div style={{ marginTop: 4, color: "#666" }}>
-          Showing {visibleRows.length} of {rows.length} compounds
-          {visibleRows.length > 0 &&
-            ` (rows ${currentPage * PAGE_SIZE + 1}–${
-              currentPage * PAGE_SIZE + pageRows.length
-            })`}
-        </div>
-      </div>
-      <div style={{ overflow: "auto" }}>
-        <table className="table table-striped table-condensed">
-          <thead>
-            <tr>
-              {columns.map((column) => (
-                <th key={column}>{column}</th>
-              ))}
-              <th>Datasets</th>
-            </tr>
-          </thead>
-          <tbody>
-            {pageRows.map(({ rowId, datasets }) => (
-              <tr key={rowId}>
-                {columns.map((column) => (
-                  <td key={column}>
-                    {renderCell(
-                      column,
-                      data[column]?.[rowId],
-                      data[ENTREZ_COLUMN]?.[rowId],
-                      entrezToSymbol
-                    )}
-                  </td>
-                ))}
-                <td>
-                  {datasets.map((name) => (
-                    <DatasetPill
-                      key={name}
-                      name={name}
-                      colorIndex={allDatasetNames.indexOf(name)}
-                    />
-                  ))}
-                </td>
-              </tr>
+          </div>
+          <div className={styles.filtersBody}>
+            <div className={styles.filterLabel}>Must be in all selected</div>
+            {allDatasetNames.map((name, i) => (
+              <div key={name}>
+                <DatasetPill
+                  name={name}
+                  colorIndex={i}
+                  selected={selectedDatasets.includes(name)}
+                  onClick={() => toggleDataset(name)}
+                />
+              </div>
             ))}
-          </tbody>
-        </table>
-      </div>
-
-      {pageCount > 1 && (
-        <div style={{ margin: "8px 0 24px" }}>
-          <button
-            type="button"
-            className="btn btn-default btn-sm"
-            disabled={currentPage === 0}
-            onClick={() => setPage(currentPage - 1)}
-          >
-            Previous
-          </button>
-          <span style={{ margin: "0 12px" }}>
-            Page {currentPage + 1} of {pageCount}
-          </span>
-          <button
-            type="button"
-            className="btn btn-default btn-sm"
-            disabled={currentPage >= pageCount - 1}
-            onClick={() => setPage(currentPage + 1)}
-          >
-            Next
-          </button>
-        </div>
-      )}
+          </div>
+        </section>
+        <section className={styles.content}>
+          <SliceTable
+            PlotlyLoader={PlotlyLoader}
+            index_type_name={INDEX_TYPE}
+            isLoading={!datasetFeatures || !entrezToSymbol}
+            getInitialState={() => ({ initialSlices: INITIAL_SLICES })}
+            customColumns={customColumns}
+            getColumnDisplayOptions={getColumnDisplayOptions}
+            implicitFilter={implicitFilter}
+            hiddenDatasets={HIDDEN_DATASETS}
+            containerClassName={styles.table}
+            downloadFilename="compounds.csv"
+          />
+        </section>
+      </main>
     </div>
   );
 }
