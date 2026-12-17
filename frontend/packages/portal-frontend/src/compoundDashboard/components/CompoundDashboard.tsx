@@ -18,11 +18,28 @@ import { Radio } from "react-bootstrap";
 import CompoundDashboardTable from "./CompoundDashboardTable";
 import { GlossaryItem } from "src/common/components/Glossary/types";
 import { CompoundDashboardView } from "./CompoundDashboardColumnControls";
+import { findDatasetId, getDatasetLabelFromId } from "../utils";
 
 function CompoundDashboard() {
+  // The default dataset can be overridden with a `?dataset=` query parameter
+  // (e.g. ?dataset=OncRef%20Seq). Unrecognized values are ignored.
   const [datasetId, setDatasetId] = useState<DatasetId>(
-    "Prism_oncology_unified_AUC"
+    () =>
+      (findDatasetId(
+        new URLSearchParams(window.location.search).get("dataset")
+      ) as DatasetId | null) || "Prism_oncology_unified_AUC"
   );
+  // Keep the URL in sync with the selection so it can be shared. This replaces
+  // the current history entry rather than adding one per change.
+  const handleChangeDatasetId = useCallback((id: DatasetId) => {
+    setDatasetId(id);
+
+    const url = new URL(window.location.href);
+
+    url.searchParams.set("dataset", getDatasetLabelFromId(id));
+    window.history.replaceState(window.history.state, "", url);
+  }, []);
+
   const { data, error } = useCompoundDashboardData(datasetId);
   const [selectedPoint, setSelectedPoint] = useState<number | null>(null);
   const [viewSelection, setViewSelection] = useState<CompoundDashboardView>(
@@ -243,7 +260,7 @@ function CompoundDashboard() {
           </div>
           <CompoundDashboardPlot
             datasetId={datasetId}
-            onChangeDatasetId={setDatasetId}
+            onChangeDatasetId={handleChangeDatasetId}
             data={data}
             pointVisibility={pointVisibility}
             selectedPoint={selectedPoint}
