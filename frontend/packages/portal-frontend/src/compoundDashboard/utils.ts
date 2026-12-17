@@ -44,3 +44,27 @@ export const COMPOUND_DASHBOARD_DATASET_IDS = [
   "Prism_oncology_AUC",
   "Rep_all_single_pt",
 ];
+
+const normalize = (text: string) =>
+  text.trim().replace(/\s+/g, " ").toLowerCase();
+
+// Resolves the `dataset` query parameter (e.g. "?dataset=OncRef Seq") to a
+// dataset ID. Accepts a dataset label (case-insensitive) or a raw dataset ID.
+// Returns null when the parameter is absent or doesn't match anything.
+export const getDatasetIdFromQuery = (search: string) => {
+  const param = new URLSearchParams(search).get("dataset");
+
+  if (!param) {
+    return null;
+  }
+
+  const wanted = normalize(param);
+
+  return (
+    COMPOUND_DASHBOARD_DATASET_IDS.find(
+      (id) =>
+        normalize(getDatasetLabelFromId(id)) === wanted ||
+        normalize(id) === wanted
+    ) || null
+  );
+};
