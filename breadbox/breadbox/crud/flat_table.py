@@ -55,6 +55,7 @@ def create_flat_table(
     indices: List[List[str]],
     taiga_id: Optional[str],
     metadata: Optional[dict],
+    description: Optional[str] = None,
 ) -> FlatTable:
     _supersede_given_id_holder(db, given_id, keep_id=None)
 
@@ -62,6 +63,7 @@ def create_flat_table(
         id=id,
         given_id=given_id,
         name=name,
+        description=description,
         sqlite_db_path=sqlite_db_path,
         row_count=row_count,
         indices=indices,
@@ -97,6 +99,9 @@ def update_flat_table(
 
     if "name" in update_data:
         flat_table.name = update_data["name"]
+
+    if "description" in update_data:
+        flat_table.description = update_data["description"]
 
     db.flush()
     return flat_table

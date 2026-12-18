@@ -282,6 +282,7 @@ def test_flat_table_lifecycle(breadbox_client: BBClient):
             FlatTableColumnMetadata(given_id="value", name="Value", type=ColumnType.FLOAT),
         ],
         indices=[["id"]],
+        description="initial description",
         timeout=15,
     )
     flat_table_id = result["flat_table_id"]
@@ -290,6 +291,7 @@ def test_flat_table_lifecycle(breadbox_client: BBClient):
     listed_table = next(t for t in tables if t.given_id == given_id)
     assert listed_table.columns is None
     assert listed_table.indices == [["id"]]
+    assert listed_table.description == "initial description"
 
     tables_with_columns = breadbox_client.list_flat_tables(include_columns=True)
     listed_table_with_columns = next(t for t in tables_with_columns if t.given_id == given_id)
@@ -298,6 +300,14 @@ def test_flat_table_lifecycle(breadbox_client: BBClient):
     new_name = unique_name("renamed-flat-table")
     updated = breadbox_client.update_flat_table(flat_table_id, name=new_name)
     assert updated.name == new_name
+    assert updated.description == "initial description"
+
+    updated = breadbox_client.update_flat_table(flat_table_id, description="new description")
+    assert updated.description == "new description"
+    assert updated.name == new_name
+
+    updated = breadbox_client.update_flat_table(flat_table_id, description=None)
+    assert updated.description is None
 
     tables_after_update = breadbox_client.list_flat_tables()
     assert new_name in [t.name for t in tables_after_update]

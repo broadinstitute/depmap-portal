@@ -557,6 +557,7 @@ class BBClient:
         indices: Optional[List[List[str]]] = None,
         table_metadata: Optional[dict] = None,
         taiga_id: Optional[str] = None,
+        description: Optional[str] = None,
         timeout=None,
     ):
         """Upload a new flat table (parquet-backed) and await the ingestion task."""
@@ -576,6 +577,7 @@ class BBClient:
             indices=indices if indices else UNSET,
             metadata=metadata if metadata else UNSET,
             taiga_id=taiga_id if taiga_id else UNSET,
+            description=description if description else UNSET,
         )
         breadbox_response = add_flat_table_client.sync_detailed(
             client=self.client,
@@ -607,11 +609,16 @@ class BBClient:
         id: str,
         name: Union[str, Unset, None] = UNSET,
         given_id: Union[str, Unset, None] = UNSET,
+        description: Union[str, Unset, None] = UNSET,
     ) -> FlatTableResponse:
-        """Rename a flat table and/or reassign its given_id (admin only)."""
+        """Rename a flat table, reassign its given_id and/or change its description (admin only).
+
+        Arguments left at UNSET are not changed; passing None for description clears it.
+        """
         params = FlatTableUpdateParams(
             name=name,
             given_id=given_id,
+            description=description,
         )
         breadbox_response = update_flat_table_client.sync_detailed(
             id=id,

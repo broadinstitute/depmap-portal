@@ -41,6 +41,10 @@ class FlatTableCreateParams(BaseModel):
         ),
     ]
     name: Annotated[str, Field(description="Name of the table for display purposes")]
+    description: Annotated[
+        Optional[str],
+        Field(description="An optional description of the table's contents"),
+    ] = None
     file_ids: Annotated[
         List[str],
         Field(
@@ -116,12 +120,19 @@ class FlatTableUpdateParams(BaseModel):
     name: Annotated[
         Optional[str], Field(description="Name of the table for display purposes")
     ] = None
+    description: Annotated[
+        Optional[str],
+        Field(
+            description="Description of the table. An explicit null clears it; omitting the field leaves it unchanged."
+        ),
+    ] = None
 
 
 class FlatTableResponse(BaseModel):
     flat_table_id: str
     given_id: Optional[str] = None
     name: str
+    description: Optional[str] = None
     row_count: int
     taiga_id: Optional[str] = None
     metadata: Optional[Dict[str, Any]] = None
@@ -138,6 +149,7 @@ class FlatTableSummaryResponse(BaseModel):
     flat_table_id: str
     given_id: Optional[str] = None
     name: str
+    description: Optional[str] = None
     row_count: int
     taiga_id: Optional[str] = None
     metadata: Optional[Dict[str, Any]] = None

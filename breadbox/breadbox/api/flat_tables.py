@@ -101,9 +101,7 @@ def list_flat_tables(
     flat_tables = flat_table_crud.get_flat_tables(db)
     include_columns = include == "all"
     return [
-        flat_table_service.to_flat_table_summary(
-            ft, include_columns=include_columns
-        )
+        flat_table_service.to_flat_table_summary(ft, include_columns=include_columns)
         for ft in flat_tables
     ]
 
@@ -122,7 +120,7 @@ def update_flat_table(
     settings: Settings = Depends(get_settings),
 ):
     """
-    Update a flat table's given_id and/or name. Synchronous -- no file I/O is involved.
+    Update a flat table's given_id, name and/or description. Synchronous -- no file I/O is involved.
     """
     _assert_is_admin(db, settings)
 
