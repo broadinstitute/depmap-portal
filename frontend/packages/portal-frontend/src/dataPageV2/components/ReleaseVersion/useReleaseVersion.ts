@@ -1,36 +1,24 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import { ReleaseVersion } from "@depmap/types";
 
 export function useReleaseVersion(versions: ReleaseVersion[]) {
-  const dropdownOptions = useMemo(() => {
-    const labels = versions.map((v) => v.version_name);
-    const unique = Array.from(new Set(labels));
-    return unique.length > 0 ? unique : ["v1.0"];
+  // De-duplicate by version name, keeping the original order. The first
+  // entry is treated as the latest version of this release.
+  const uniqueVersions = useMemo(() => {
+    const seen = new Set<string>();
+    return versions.filter((version) => {
+      if (seen.has(version.version_name)) {
+        return false;
+      }
+      seen.add(version.version_name);
+      return true;
+    });
   }, [versions]);
 
-  const [selectedOption, setSelectedOption] = useState<string>(
-    dropdownOptions[0]
-  );
+  const latestVersion = uniqueVersions[0] ?? null;
 
-  const currentSelection = dropdownOptions.includes(selectedOption)
-    ? selectedOption
-    : dropdownOptions[0];
-
-  useEffect(() => {
-    if (!dropdownOptions.includes(selectedOption)) {
-      setSelectedOption(dropdownOptions[0]);
-    }
-  }, [dropdownOptions, selectedOption]);
-
-  const activeVersion = useMemo(() => {
-    if (versions.length === 0) return null;
-    return (
-      versions.find((v) => v.version_name === currentSelection) ?? versions[0]
-    );
-  }, [versions, currentSelection]);
-
-  const formattedDate = activeVersion?.version_date
-    ? new Date(activeVersion.version_date).toLocaleDateString(undefined, {
+  const formattedDate = latestVersion?.version_date
+    ? new Date(latestVersion.version_date).toLocaleDateString(undefined, {
         year: "numeric",
         month: "short",
         day: "numeric",
@@ -38,10 +26,8 @@ export function useReleaseVersion(versions: ReleaseVersion[]) {
     : null;
 
   return {
-    dropdownOptions,
-    currentSelection,
-    setSelectedOption,
-    activeVersion,
+    uniqueVersions,
+    latestVersion,
     formattedDate,
   };
 }

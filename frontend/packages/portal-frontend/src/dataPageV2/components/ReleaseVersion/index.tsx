@@ -17,28 +17,18 @@ const Release: React.FC<ReleaseProps> = ({
   versions,
   onViewVersion,
 }) => {
-  const {
-    dropdownOptions,
-    currentSelection,
-    setSelectedOption,
-    activeVersion,
-    formattedDate,
-  } = useReleaseVersion(versions);
+  const { uniqueVersions, latestVersion, formattedDate } = useReleaseVersion(
+    versions
+  );
 
   return (
     <div className={`${dataPageStyles.Release} ${styles.releaseCard}`}>
-      <ReleaseHeader
-        releaseName={releaseName}
-        dropdownOptions={dropdownOptions}
-        currentSelection={currentSelection}
-        onSelectVersion={setSelectedOption}
-        formattedDate={formattedDate}
-      />
+      <ReleaseHeader releaseName={releaseName} formattedDate={formattedDate} />
 
-      {activeVersion && (
+      {latestVersion && (
         <ReleaseBody
-          version={activeVersion}
-          currentSelection={currentSelection}
+          versions={uniqueVersions}
+          latestVersion={latestVersion}
           onViewVersion={onViewVersion}
         />
       )}
