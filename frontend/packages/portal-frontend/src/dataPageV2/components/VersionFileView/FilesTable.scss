@@ -3,7 +3,6 @@ $navy-primary: #2a3b68;
 $navy-dark: #1f2d50;
 $navy-tag-bg: #e1e5f1;
 $tint-bg: #f4f5fa;
-$tint-hover: #e9ecf5;
 $border-card: #c9cdd6;
 $border-divider: #dfe2ea;
 $border-row: #d3d7e2;
@@ -54,10 +53,6 @@ $text-subtle: #5c6370;
     border-bottom: 1px solid $border-row;
     background-color: #ffffff;
 
-    &:hover {
-      background-color: $tint-hover;
-    }
-
     &:last-child {
       border-bottom: none;
     }
@@ -87,6 +82,13 @@ $text-subtle: #5c6370;
     .fileNameText {
       padding-right: 10px;
     }
+  }
+
+  // DownloadLink styles its button inline with `all: unset`, which removes
+  // the browser's focus ring. !important is needed to beat inline styles.
+  :global(.accept-terms-before-download):focus-visible {
+    outline: 2px solid $navy-primary !important;
+    outline-offset: 2px !important;
   }
 }
 
@@ -228,7 +230,21 @@ $text-subtle: #5c6370;
   flex-wrap: wrap;
 }
 
-// Nested so it outranks the zebra striping on `tbody tr`.
+// Rows are keyboard-navigable (Up/Down arrows) and clickable to select.
+.filesTable tbody tr.selectableRow {
+  cursor: pointer;
+
+  &:focus {
+    outline: none;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $navy-primary;
+    outline-offset: -2px;
+  }
+}
+
+// The selected row, also the file named in the URL's `filename` param.
 .filesTable tbody tr.highlightedRow {
   background-color: #dde2f0;
   box-shadow: inset 3px 0 0 $navy-primary;

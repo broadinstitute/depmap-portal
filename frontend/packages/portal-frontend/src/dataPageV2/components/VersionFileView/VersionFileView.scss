@@ -282,15 +282,41 @@ $surface-white: #ffffff;
   }
 }
 
+.fileGroupHeading {
+  margin: 0;
+  font-size: inherit;
+}
+
+// The whole header band is the expand/collapse button.
 .fileGroupHeader {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
   gap: 8px;
+  width: 100%;
   padding: 14px 24px;
   background-color: $tint-bg;
+  border: 0;
   border-bottom: 1px solid $border-divider;
+  border-radius: 0;
+  color: $text-body;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    background-color: #eceff7;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $navy-primary;
+    outline-offset: -2px;
+  }
+}
+
+// No divider line under a collapsed header; the panel border closes it.
+.fileGroupHeaderCollapsed {
+  border-bottom-color: transparent;
 }
 
 .fileGroupTitleRow {
@@ -299,8 +325,20 @@ $surface-white: #ffffff;
   gap: 10px;
 }
 
+.fileGroupChevron {
+  width: 0;
+  height: 0;
+  border-left: 6px solid transparent;
+  border-right: 6px solid transparent;
+  border-top: 7px solid $navy-primary;
+  transition: transform 0.15s ease;
+}
+
+.fileGroupChevronCollapsed {
+  transform: rotate(-90deg);
+}
+
 .fileGroupTitle {
-  margin: 0;
   font-size: 20px;
   font-weight: 500;
   color: $text-body;
@@ -373,10 +411,6 @@ $surface-white: #ffffff;
 
     &:last-child {
       border-bottom: none;
-    }
-
-    &:hover {
-      background-color: $tint-bg;
     }
   }
 

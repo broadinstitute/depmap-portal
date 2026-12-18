@@ -2,6 +2,7 @@ import React from "react";
 import { ReleaseVersion } from "@depmap/types";
 import { useVersionFiles } from "./useVersionFiles";
 import { useFilteredReleaseFiles } from "./useFilteredReleaseFiles";
+import { useSelectedFile } from "./useSelectedFile";
 import VersionHeader from "./VersionHeader";
 import DataTags from "./DataTags";
 import FilesFilterToolbar from "./FilesFilterToolbar";
@@ -31,6 +32,7 @@ const VersionFileView: React.FC<VersionFileViewProps> = ({
     hasActiveFilters,
     resetFilters,
   } = useFilteredReleaseFiles(files);
+  const { selectedFileName, selectFile } = useSelectedFile();
 
   const renderFilesSection = () => {
     if (isLoading) {
@@ -83,6 +85,8 @@ const VersionFileView: React.FC<VersionFileViewProps> = ({
                 files={primaryFiles}
                 releaseTerms={version.terms}
                 variant="primary"
+                selectedFileName={selectedFileName}
+                onSelectFile={selectFile}
               />
               <FileGroupSection
                 title="Supplemental Files"
@@ -90,6 +94,8 @@ const VersionFileView: React.FC<VersionFileViewProps> = ({
                 files={secondaryFiles}
                 releaseTerms={version.terms}
                 variant="supplemental"
+                selectedFileName={selectedFileName}
+                onSelectFile={selectFile}
               />
             </>
           )}
