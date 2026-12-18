@@ -5,7 +5,7 @@ import ErrorBoundary from "src/common/components/ErrorBoundary";
 import "react-bootstrap-typeahead/css/Typeahead.css";
 import "src/common/styles/typeahead_fix.scss";
 import DataPageV2 from "src/dataPageV2/components/DataPageV2";
-import { TermsDefinitionsProvider } from "src/dataPageV2/contexts/TermsDefinitionsContext";
+import { DataPageConfigProvider } from "src/dataPageV2/contexts/DataPageConfigContext";
 
 const container = document.getElementById("react-data-pageV2");
 if (!container) {
@@ -20,13 +20,16 @@ if (!dataElement || !dataElement.textContent) {
 }
 const data = JSON.parse(dataElement.textContent);
 
-const { releaseNotesUrl, forumUrl, termsDefinitions } = data;
+const { releaseNotesUrl, forumUrl, termsDefinitions, dataUsageUrl } = data;
 const App = () => {
   return (
     <ErrorBoundary>
-      <TermsDefinitionsProvider termsDefinitions={termsDefinitions}>
+      <DataPageConfigProvider
+        termsDefinitions={termsDefinitions}
+        dataUsageUrl={dataUsageUrl}
+      >
         <DataPageV2 releaseNotesUrl={releaseNotesUrl} forumUrl={forumUrl} />
-      </TermsDefinitionsProvider>
+      </DataPageConfigProvider>
     </ErrorBoundary>
   );
 };

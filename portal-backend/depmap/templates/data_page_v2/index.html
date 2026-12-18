@@ -17,10 +17,11 @@ endblock %} {% block content %}
 {% endblock %} {% block js %}
 <script id="react-data-pageV2-data" type="application/json">
   {
-    "termsDefinitions": {{ terms_definitions|tojson|safe }},
-    "releaseNotesUrl": {{ release_notes_url|tojson|safe }},
-    "forumUrl": {{ forum_url|tojson|safe }}
-  }
+      "termsDefinitions": {{ terms_definitions|tojson|safe }},
+      "releaseNotesUrl": {{ release_notes_url|tojson|safe }},
+      "forumUrl": {{ forum_url|tojson|safe }},
+      "dataUsageUrl": {{ data_usage_url|default(none)|tojson|safe }}
+    }
 </script>
 <script src="{{ webpack_url('dataPageV2.js') }}"></script>
 {% endblock %}

@@ -230,6 +230,10 @@ class FeatureFlags:
     def show_transcript_example_in_data_explorer(self):
         return self.is_prerelease_env()
 
+    @property
+    def redirect_data_page_to_v2(self):
+        return False
+
 
 def make_log_config(log_dir):
     return {

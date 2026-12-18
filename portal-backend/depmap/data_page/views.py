@@ -33,10 +33,17 @@ def view_data_page():
     release_notes_url = current_app.config.get("RELEASE_NOTES_URL")
     forum_url = current_app.config.get("FORUM_URL")
 
-    if request.args.get("release") == "LATEST_DEPMAP":
-        new_args: Dict[str, Any] = dict(**request.args)
+    new_args: Dict[str, Any] = dict(request.args)
+    redirect_to_v2 = current_app.config["ENABLED_FEATURES"].redirect_data_page_to_v2
+
+    if new_args.get("release") == "LATEST_DEPMAP":
         latest = get_download_list()[0]
         new_args["release"] = latest.name
+
+        if redirect_to_v2:
+            return redirect(
+                url_for("data_page_v2.view_data_page_v2", **new_args), code=302
+            )
 
         # Weird workaround for pyright
         tabKey: Any = "tab"
@@ -44,6 +51,14 @@ def view_data_page():
         new_args[tabKey] = tabVal
 
         return redirect(url_for("data_page.view_data_page", **new_args))
+
+    if redirect_to_v2:
+        target_url = (
+            url_for("data_page_v2.view_data_page_v2", **new_args)
+            if new_args
+            else url_for("data_page_v2.view_data_page_v2")
+        )
+        return redirect(target_url, code=302)
 
     return render_template(
         "data_page/index.html",

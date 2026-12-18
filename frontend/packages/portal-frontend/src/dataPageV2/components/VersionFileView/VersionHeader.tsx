@@ -1,12 +1,9 @@
 import React from "react";
 import { ReleaseVersion } from "@depmap/types";
-import styles from "./VersionHeader.scss";
 import { Markdown } from "@depmap/common-components";
-
-interface VersionHeaderProps {
-  version: ReleaseVersion;
-  onBack: () => void;
-}
+import { useDataPageConfig } from "src/dataPageV2/contexts/DataPageConfigContext";
+import styles from "./VersionHeader.scss";
+import { safeUrl } from "src/dataPage/utils";
 
 interface VersionHeaderProps {
   version: ReleaseVersion;
@@ -14,6 +11,8 @@ interface VersionHeaderProps {
 }
 
 const VersionHeader: React.FC<VersionHeaderProps> = ({ version, onBack }) => {
+  const { dataUsageUrl } = useDataPageConfig();
+
   const formattedDate = version.version_date
     ? new Date(version.version_date).toLocaleDateString(undefined, {
         year: "numeric",
@@ -25,7 +24,7 @@ const VersionHeader: React.FC<VersionHeaderProps> = ({ version, onBack }) => {
   const trimmedFunding = version.funding?.trim();
   const trimmedCitation = version.citation?.trim();
   const hasBodyContent = Boolean(
-    version.description || trimmedFunding || trimmedCitation
+    version.description || trimmedFunding || trimmedCitation || dataUsageUrl
   );
 
   return (
@@ -77,7 +76,10 @@ const VersionHeader: React.FC<VersionHeaderProps> = ({ version, onBack }) => {
 
         {trimmedCitation && (
           <div className={styles.citationSection}>
-            <span className={styles.citationLabel}>Citation</span>
+            <span className={styles.citationLabel}>Data Usage</span>
+            <div style={{ paddingBottom: 8 }}>
+              <h5>Please cite the following when using these data</h5>
+            </div>
             <div className={styles.citationText}>
               <Markdown>{trimmedCitation}</Markdown>
             </div>
@@ -88,6 +90,16 @@ const VersionHeader: React.FC<VersionHeaderProps> = ({ version, onBack }) => {
           <div className={styles.fundingSection}>
             <span className={styles.fundingLabel}>Funding</span>
             <p className={styles.fundingText}>{trimmedFunding}</p>
+          </div>
+        )}
+
+        {dataUsageUrl && (
+          <div>
+            For datasets to use in publication, please see our{" "}
+            <a target="_blank" rel="noreferrer" href={safeUrl(dataUsageUrl)}>
+              data usage guidelines
+            </a>
+            .
           </div>
         )}
       </section>

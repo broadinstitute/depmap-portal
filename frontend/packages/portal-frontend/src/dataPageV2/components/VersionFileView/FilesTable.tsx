@@ -1,9 +1,9 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import styles from "./FilesTable.scss";
 import { ReleaseFile } from "@depmap/types";
 import { VersionBadge } from "src/dataPage/components/VersionBadge";
 import { Markdown } from "@depmap/common-components";
-import { useTermsDefinitions } from "src/dataPageV2/contexts/TermsDefinitionsContext";
+import { useDataPageConfig } from "src/dataPageV2/contexts/DataPageConfigContext";
 import { DownloadGlyph } from "@depmap/downloads";
 
 interface FilesTableProps {
@@ -12,8 +12,8 @@ interface FilesTableProps {
 }
 
 /**
-- Maximum number of plain-text characters (excluding HTML tags) shown in a
-- file description before it collapses behind a "Show more" toggle.
+ * Maximum number of plain-text characters (excluding HTML tags) shown in a
+ * file description before it collapses behind a "Show more" toggle.
  */
 const COLLAPSE_THRESHOLD = 110;
 
@@ -131,8 +131,23 @@ const FilesTable: React.FC<FilesTableProps> = ({
   files,
   releaseTerms = undefined,
 }) => {
-  const termsDefinitions = useTermsDefinitions();
+  const { termsDefinitions } = useDataPageConfig();
   const [expandedRows, setExpandedRows] = useState<Record<string, boolean>>({});
+  const [highlightedRowKey, setHighlightedRowKey] = useState<string | null>(
+    null
+  );
+  const [copiedRowKey, setCopiedRowKey] = useState<string | null>(null);
+  const rowRefs = useRef<Record<string, HTMLTableRowElement | null>>({});
+  const hasScrolledToFileRef = useRef(false);
+  const copyTimeoutRef = useRef<number | null>(null);
+
+  // Read target filename from URL once (supports both `filename` and `file`)
+  const targetFileName = useMemo(() => {
+    const params = new URLSearchParams(window.location.search);
+    return (params.get("filename") ?? params.get("file") ?? "")
+      .trim()
+      .toLowerCase();
+  }, []);
 
   const processedRows = useMemo(
     () =>
@@ -151,6 +166,66 @@ const FilesTable: React.FC<FilesTableProps> = ({
       }),
     [files]
   );
+
+  // Scroll to, highlight, and auto-expand the matching file row
+  useEffect(() => {
+    if (
+      !targetFileName ||
+      hasScrolledToFileRef.current ||
+      processedRows.length === 0
+    ) {
+      return;
+    }
+
+    const match = processedRows.find(
+      ({ file }) => file.file_name?.trim().toLowerCase() === targetFileName
+    );
+    if (!match) return;
+
+    hasScrolledToFileRef.current = true;
+    setHighlightedRowKey(match.rowKey);
+
+    if (match.isTruncated) {
+      setExpandedRows((prev) => ({ ...prev, [match.rowKey]: true }));
+    }
+
+    requestAnimationFrame(() => {
+      rowRefs.current[match.rowKey]?.scrollIntoView({
+        behavior: "smooth",
+        block: "center",
+      });
+    });
+  }, [targetFileName, processedRows]);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimeoutRef.current !== null) {
+        window.clearTimeout(copyTimeoutRef.current);
+      }
+    };
+  }, []);
+
+  const handleCopyFileUrl = async (rowKey: string, fileName?: string) => {
+    if (!fileName) return;
+
+    const url = new URL(window.location.href);
+    url.searchParams.set("filename", fileName);
+    url.searchParams.delete("file");
+
+    try {
+      await navigator.clipboard.writeText(url.toString());
+      setCopiedRowKey(rowKey);
+
+      if (copyTimeoutRef.current !== null) {
+        window.clearTimeout(copyTimeoutRef.current);
+      }
+      copyTimeoutRef.current = window.setTimeout(() => {
+        setCopiedRowKey((prev) => (prev === rowKey ? null : prev));
+      }, 2000);
+    } catch {
+      // Clipboard API may be unavailable in insecure contexts
+    }
+  };
 
   if (files.length === 0) {
     return (
@@ -187,9 +262,17 @@ const FilesTable: React.FC<FilesTableProps> = ({
           {processedRows.map(({ file, rowKey, previewHtml, isTruncated }) => {
             const downloadUrl = file.signed_url;
             const isExpanded = Boolean(expandedRows[rowKey]);
+            const isHighlighted = highlightedRowKey === rowKey;
+            const isCopied = copiedRowKey === rowKey;
 
             return (
-              <tr key={rowKey}>
+              <tr
+                key={rowKey}
+                ref={(el) => {
+                  rowRefs.current[rowKey] = el;
+                }}
+                className={isHighlighted ? styles.highlightedRow : undefined}
+              >
                 <td className={styles.fileNameCell} title={file.file_name}>
                   <div className={styles.fileNameWrapper}>
                     <span className={styles.fileNameText}>
@@ -247,16 +330,43 @@ const FilesTable: React.FC<FilesTableProps> = ({
                   )}
                 </td>
                 <td className={styles.downloadCell}>
-                  {downloadUrl && releaseTerms ? (
-                    <DownloadGlyph
-                      terms={releaseTerms}
-                      downloadUrl={downloadUrl}
-                      termsDefinitions={termsDefinitions}
-                      isDownloadModal
-                    />
-                  ) : (
-                    <span className={styles.unavailableText}>Unavailable</span>
-                  )}
+                  <div className={styles.actionButtons}>
+                    {file.file_name && (
+                      <button
+                        type="button"
+                        className={`${styles.copyLinkButton} ${
+                          isCopied ? styles.copyLinkButtonCopied : ""
+                        }`}
+                        title={
+                          isCopied ? "Link copied!" : "Copy link to this file"
+                        }
+                        aria-label={`Copy link to ${file.file_name}`}
+                        onClick={() =>
+                          handleCopyFileUrl(rowKey, file.file_name)
+                        }
+                      >
+                        <span
+                          className={`glyphicon ${
+                            isCopied ? "glyphicon-ok" : "glyphicon-link"
+                          }`}
+                          aria-hidden="true"
+                        />
+                      </button>
+                    )}
+
+                    {downloadUrl && releaseTerms ? (
+                      <DownloadGlyph
+                        terms={releaseTerms}
+                        downloadUrl={downloadUrl}
+                        termsDefinitions={termsDefinitions}
+                        isDownloadModal
+                      />
+                    ) : (
+                      <span className={styles.unavailableText}>
+                        Unavailable
+                      </span>
+                    )}
+                  </div>
                 </td>
               </tr>
             );
