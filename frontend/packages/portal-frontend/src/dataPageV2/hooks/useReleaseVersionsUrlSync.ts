@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ReleaseVersion } from "@depmap/types";
 import { DateRangePreset } from "./useReleaseVersions";
 
@@ -149,6 +149,9 @@ interface UseReleaseVersionsUrlSyncOptions {
   setDateRange: (range: DateRangePreset) => void;
   selectedVersion: ReleaseVersion | null;
   setSelectedVersionState: (version: ReleaseVersion | null) => void;
+  // Used to stop waiting on a URL-selected version if the releases never load.
+  isLoading?: boolean;
+  error?: Error | null;
 }
 
 /**
@@ -165,9 +168,21 @@ export function useReleaseVersionsUrlSync({
   setDateRange,
   selectedVersion,
   setSelectedVersionState,
+  isLoading = false,
+  error = null,
 }: UseReleaseVersionsUrlSyncOptions) {
   const pendingSelectionRef = useRef<UrlTarget | null>(null);
   const hasInitializedFromUrlRef = useRef(false);
+
+  // True from the first render while the URL names a release/file that hasn't
+  // been resolved to a version yet. Lets the UI show a loading state instead of
+  // briefly flashing the release list (and its filter bar) before the version's
+  // file view appears.
+  const [isRestoringFromUrl, setIsRestoringFromUrl] = useState<boolean>(() => {
+    if (!enabled) return false;
+    const initial = readUrlState();
+    return Boolean(initial.release || initial.file);
+  });
 
   // 1. Get initial state from URL on mount
   useEffect(() => {
@@ -196,7 +211,17 @@ export function useReleaseVersionsUrlSync({
     const match = findMatchingVersion(releases, pending);
     if (match) setSelectedVersionState(match);
     pendingSelectionRef.current = null;
+    setIsRestoringFromUrl(false);
   }, [enabled, releases, setSelectedVersionState]);
+
+  // Don't wait forever if the releases fail to load or come back empty.
+  useEffect(() => {
+    if (!isRestoringFromUrl) return;
+    if (error || (!isLoading && releases.length === 0)) {
+      pendingSelectionRef.current = null;
+      setIsRestoringFromUrl(false);
+    }
+  }, [isRestoringFromUrl, isLoading, error, releases]);
 
   // 3. Keep URL query params in sync when filters or selection change
   useEffect(() => {
@@ -269,5 +294,5 @@ export function useReleaseVersionsUrlSync({
     [enabled, tag, dateRange]
   );
 
-  return { pushVersionToUrl };
+  return { pushVersionToUrl, isRestoringFromUrl };
 }

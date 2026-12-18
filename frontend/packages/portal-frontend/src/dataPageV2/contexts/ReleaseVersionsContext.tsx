@@ -17,6 +17,8 @@ interface ReleaseVersionsContextValue {
   dateRangeOptions: ReturnType<typeof useReleaseVersions>["dateRangeOptions"];
   selectedVersion: ReleaseVersion | null;
   setSelectedVersion: (version: ReleaseVersion | null) => void;
+  // True while a version named in the URL is still being looked up.
+  isRestoringFromUrl: boolean;
 }
 
 interface ReleaseVersionsProviderProps {
@@ -46,7 +48,7 @@ export const ReleaseVersionsProvider: React.FC<ReleaseVersionsProviderProps> = (
     setSelectedVersionState,
   ] = useState<ReleaseVersion | null>(null);
 
-  const { pushVersionToUrl } = useReleaseVersionsUrlSync({
+  const { pushVersionToUrl, isRestoringFromUrl } = useReleaseVersionsUrlSync({
     enabled: syncWithUrl,
     releases,
     tag: filters.tag,
@@ -55,6 +57,8 @@ export const ReleaseVersionsProvider: React.FC<ReleaseVersionsProviderProps> = (
     setDateRange: filters.setDateRange,
     selectedVersion,
     setSelectedVersionState,
+    isLoading,
+    error,
   });
 
   const setSelectedVersion = useCallback(
@@ -81,6 +85,7 @@ export const ReleaseVersionsProvider: React.FC<ReleaseVersionsProviderProps> = (
       dateRangeOptions,
       selectedVersion,
       setSelectedVersion,
+      isRestoringFromUrl,
     }),
     [
       groupedReleases,
@@ -90,6 +95,7 @@ export const ReleaseVersionsProvider: React.FC<ReleaseVersionsProviderProps> = (
       dateRangeOptions,
       selectedVersion,
       setSelectedVersion,
+      isRestoringFromUrl,
     ]
   );
 
