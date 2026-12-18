@@ -141,6 +141,7 @@ const ViewVersionSplitButton: React.FC<ViewVersionSplitButtonProps> = ({
         <div
           id={menuId}
           role="menu"
+          tabIndex={-1}
           className={styles.menu}
           onKeyDown={handleMenuKeyDown}
         >
