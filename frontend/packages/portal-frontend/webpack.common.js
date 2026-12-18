@@ -25,6 +25,7 @@ module.exports = {
     dataPageV2: "./src/apps/dataPageV2.tsx",
     resourcesPage: "./src/apps/resourcesPage.tsx",
     resourcesV3Page: "./src/apps/resourcesV3Page.tsx",
+    compoundsPage: "./src/apps/compoundsPage.tsx",
     peddepPage: "./src/apps/peddepPage.tsx",
     anchorScreenDashboard: "./src/apps/anchorScreenDashboard.tsx",
     resistanceScreenDashboard: "./src/apps/resistanceScreenDashboard.tsx",

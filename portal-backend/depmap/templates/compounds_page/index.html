@@ -1,0 +1,16 @@
+{% extends "full_page.html" %}
+
+{% block page_title %}
+  Compounds | Depmap Portal
+{% endblock %}
+
+{% block content %}
+    <div class="full-screen-div">
+        {% include "nav_footer/nav.html" %}
+        <div id="react-compounds-page"></div>
+    </div>
+{% endblock %}
+
+{% block js %}
+    <script src="{{ webpack_url('compoundsPage.js') }}"></script>
+{% endblock %}
