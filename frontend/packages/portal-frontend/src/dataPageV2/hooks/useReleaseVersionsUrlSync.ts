@@ -4,10 +4,12 @@ import { DateRangePreset } from "./useReleaseVersions";
 
 const PARAM_RELEASE = "release";
 const PARAM_VERSION = "version";
+const PARAM_FILE_NAME = "filename";
 const PARAM_TAG = "tag";
 const PARAM_DATE_RANGE = "dateRange";
 
-const LEGACY_PARAMS = ["releasename", "filename", "file"] as const;
+// Only remove obsolete legacy params; `filename` is kept for deep-linking to files
+const LEGACY_PARAMS = ["releasename", "file"] as const;
 
 interface UrlTarget {
   release: string;
@@ -27,7 +29,7 @@ function readUrlState() {
       ""
     ).trim(),
     version: (params.get(PARAM_VERSION) ?? "").trim(),
-    file: (params.get("filename") ?? params.get("file") ?? "").trim(),
+    file: (params.get(PARAM_FILE_NAME) ?? params.get("file") ?? "").trim(),
     tag: params.get(PARAM_TAG) ?? "",
     dateRange: (params.get(PARAM_DATE_RANGE) ?? "") as DateRangePreset,
   };
@@ -51,7 +53,7 @@ function findMatchingVersion(
     if (exact) return exact;
   }
 
-  // 2. Legacy match: release_name, version_name, OR "release_name version_name"
+  // 2. Legacy match: release_name, version_name, OR "release_name version_name" + optional file
   if (r || f) {
     const match = releases.find((rv) => {
       const rvRelease = norm(rv.release_name);
@@ -69,7 +71,7 @@ function findMatchingVersion(
     if (match) return match;
   }
 
-  // 3. Fallback: match by release_name or combined name only (ignore file if it wasn't found)
+  // 3. Fallback: match by release_name, version_name, or combined name only
   if (r) {
     return (
       releases.find((rv) => {
@@ -86,6 +88,7 @@ function findMatchingVersion(
 
   return null;
 }
+
 function writeUrlState(
   state: {
     release: string;
@@ -96,14 +99,22 @@ function writeUrlState(
   mode: "push" | "replace"
 ) {
   const url = new URL(window.location.href);
+
+  // Normalize legacy `file` param to `filename` before removing obsolete params
+  const legacyFile = url.searchParams.get("file");
+  if (legacyFile && !url.searchParams.get(PARAM_FILE_NAME)) {
+    url.searchParams.set(PARAM_FILE_NAME, legacyFile);
+  }
   LEGACY_PARAMS.forEach((p) => url.searchParams.delete(p));
 
   if (state.release && state.version) {
     url.searchParams.set(PARAM_RELEASE, state.release);
     url.searchParams.set(PARAM_VERSION, state.version);
+    // Keep any existing `filename` param while viewing this version
   } else {
     url.searchParams.delete(PARAM_RELEASE);
     url.searchParams.delete(PARAM_VERSION);
+    url.searchParams.delete(PARAM_FILE_NAME);
   }
 
   if (state.tag) {
