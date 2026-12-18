@@ -72,7 +72,7 @@ const VersionFileView: React.FC<VersionFileViewProps> = ({
           onResetFilters={resetFilters}
         />
 
-        <div role="tabpanel" className={styles.fileGroupsContainer}>
+        <div className={styles.fileGroupsContainer}>
           {filteredFiles.length === 0 ? (
             <FilesTable files={[]} />
           ) : (

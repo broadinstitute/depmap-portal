@@ -90,14 +90,17 @@ const ReleasesContent: React.FC = () => {
   return (
     <div className={styles.ReleasesPanel}>
       {selectedVersion && selectedVersion.files && (
-        <VersionFileView
-          version={selectedVersion}
-          onBack={handleBackToReleases}
-        />
+        <div className={`${styles.ContentInset} ${styles.FileViewInset}`}>
+          <VersionFileView
+            version={selectedVersion}
+            onBack={handleBackToReleases}
+          />
+        </div>
       )}
       <div className={selectedVersion ? styles.hidden : undefined}>
+        {/* Full width so its background can span the whole page */}
         <ReleaseVersionsFilterBar />
-        {renderReleasesContent()}
+        <div className={styles.ContentInset}>{renderReleasesContent()}</div>
       </div>
     </div>
   );

@@ -1,18 +1,20 @@
-$navy-primary: #2b547e;
-$navy-dark: #1a2b42;
-$navy-text: #1e3a5f;
-$navy-tint-bg: #f4f7fb;
-$navy-tint-hover: rgba(43, 84, 126, 0.06);
-$navy-badge-bg: rgba(43, 84, 126, 0.1);
-$navy-border: #d5dfec;
-$navy-border-input: #b8c9de;
-$slate-text: #475569;
-$slate-muted: #64748b;
-$slate-subtle: #94a3b8;
+// Flat, square styling shared with the Release cards
+// (see ReleaseVersion/Release.scss, ReleaseHeader.scss, ViewVersionSplitButton.scss).
+$navy-primary: #2a3b68;
+$navy-dark: #1f2d50;
+$navy-tag-bg: #e1e5f1;
+$tint-bg: #f4f5fa;
+$chip-bg: #e3e7f3;
+$chip-bg-hover: #d3d9ec;
+$chip-border: #9aa6c8;
+$chip-count-bg: #c9d0e6;
+$border-card: #c9cdd6;
+$border-input: #b9bec9;
+$border-divider: #dfe2ea;
+$text-body: #212529;
+$text-muted: #3a3f47;
+$text-subtle: #5c6370;
 $surface-white: #ffffff;
-$surface-subtle: #f8fafc;
-$border-light: #e2e8f0;
-$border-row: #f1f5f9;
 
 .container {
   display: flex;
@@ -25,27 +27,27 @@ $border-row: #f1f5f9;
 .sectionDivider {
   margin: 28px 0;
   border: none;
-  border-top: 1px solid $border-light;
+  border-top: 1px solid $border-divider;
 }
 
 .loadingState,
 .emptyState {
   padding: 36px 24px;
   text-align: center;
-  font-size: 14px;
-  color: $slate-muted;
+  font-size: 16px;
+  color: $text-muted;
   background-color: $surface-white;
-  border: 1px solid $border-light;
-  border-radius: 10px;
+  border: 1px solid $border-card;
+  border-radius: 0;
 }
 
 .errorState {
   padding: 16px 20px;
-  font-size: 14px;
+  font-size: 16px;
   color: #9b2c2c;
   background-color: #fff5f5;
   border: 1px solid #feb2b2;
-  border-radius: 10px;
+  border-radius: 0;
 }
 
 // =========================================================
@@ -53,62 +55,104 @@ $border-row: #f1f5f9;
 // =========================================================
 .filesWorkspace {
   background-color: $surface-white;
-  border: 1px solid $navy-border;
-  border-top: 4px solid $navy-primary;
-  border-radius: 10px;
-  box-shadow: 0 4px 14px rgba(30, 58, 95, 0.08);
-  overflow: hidden;
+  border: 1px solid $border-card;
+  border-radius: 0;
+  box-shadow: none;
 }
 
-// =========================================================
-// HORIZONTAL DATA TYPE TABS
-// =========================================================
-.datatypeTabsBar {
+// Header and data tags
+.filesWorkspaceHeader {
   display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 12px 20px 0;
-  background-color: $navy-tint-bg;
-  overflow-x: auto;
-  scrollbar-width: thin;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px 24px;
+  background-color: $tint-bg;
+  border-bottom: 1px solid $border-divider;
 }
 
-.datatypeTab {
+.workspaceTitleRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.workspaceTitleGroup {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  color: $text-body;
+}
+
+.workspaceTitle {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 500;
+  line-height: 1.2;
+  color: $text-body;
+}
+
+.workspaceSubtitle {
+  font-size: 16px;
+  color: $text-muted;
+}
+
+// Bootstrap's .glyphicon nudges itself down 1px; reset so it centers on the label.
+.tagIcon {
+  flex-shrink: 0;
+  top: 0;
+  font-size: 13px;
+  line-height: 1;
+}
+
+// =========================================================
+// DATA TAG FILTER CHIPS
+// =========================================================
+.tagTabsBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 8px;
+}
+
+.tagTab {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 10px 14px;
-  margin-bottom: -1px;
-  font-size: 13.5px;
-  font-weight: 600;
-  color: #526071;
-  background: transparent;
-  border: none;
-  border-bottom: 3px solid transparent;
-  border-radius: 6px 6px 0 0;
+  padding: 6px 12px;
+  font-size: 15px;
+  font-weight: 700;
+  color: $navy-primary;
+  // Soft blue-gray fill instead of white, which glared against the tinted
+  // header band. Navy text on this fill is about 8:1 contrast.
+  background-color: $chip-bg;
+  border: 1px solid $chip-border;
+  border-radius: 0;
+  box-shadow: none;
   cursor: pointer;
   white-space: nowrap;
-  transition: color 0.15s ease, background-color 0.15s ease,
-    border-color 0.15s ease;
 
   &:hover {
-    color: $navy-text;
-    background-color: $navy-tint-hover;
+    background-color: $chip-bg-hover;
+    border-color: $navy-primary;
   }
 
   &:focus-visible {
     outline: 2px solid $navy-primary;
-    outline-offset: -2px;
+    outline-offset: 2px;
   }
 }
 
-.datatypeTabActive {
-  color: $navy-text;
-  background-color: $surface-white;
-  border-bottom-color: $navy-primary;
+.tagTabActive {
+  color: $surface-white;
+  background-color: $navy-primary;
+  border-color: $navy-primary;
 
   &:hover {
-    background-color: $surface-white;
+    color: $surface-white;
+    background-color: $navy-dark;
   }
 }
 
@@ -116,17 +160,16 @@ $border-row: #f1f5f9;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 1px 7px;
-  font-size: 11.5px;
+  padding: 0 7px;
+  font-size: 13px;
   font-weight: 700;
-  color: $slate-text;
-  background-color: $border-light;
-  border-radius: 999px;
-  transition: background-color 0.15s ease, color 0.15s ease;
+  color: $navy-primary;
+  background-color: $chip-count-bg;
+  border-radius: 0;
 
-  .datatypeTabActive & {
-    color: $surface-white;
-    background-color: $navy-primary;
+  .tagTabActive & {
+    color: $navy-primary;
+    background-color: $surface-white;
   }
 }
 
@@ -139,99 +182,159 @@ $border-row: #f1f5f9;
   align-items: flex-end;
   justify-content: space-between;
   gap: 16px;
-  padding: 16px 20px;
-  background-color: $surface-white;
-  border-bottom: 1px solid $border-light;
+  padding: 18px 24px 20px;
+  // Same tint as the "Files by Data Tag" header band above it; the border and
+  // the inset file panel below separate it from the table.
+  background-color: $tint-bg;
+  border-bottom: 1px solid $border-card;
 }
 
 .searchGroup {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
   flex: 1 1 280px;
   max-width: 440px;
 }
 
 .filterLabel {
   margin: 0;
-  font-size: 11.5px;
+  font-size: 16px;
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: $navy-text;
+  color: $text-body;
 }
 
 .searchInput {
-  height: 38px;
-  padding: 0 12px;
-  font-size: 14px;
-  color: #1e293b;
-  background-color: $surface-subtle;
-  border: 1.5px solid $navy-border-input;
-  border-radius: 8px;
+  height: 42px;
+  padding: 0 14px;
+  font-size: 16px;
+  color: $text-body;
+  background-color: $surface-white;
+  border: 1px solid $border-input;
+  border-radius: 0;
+  box-shadow: none;
   box-sizing: border-box;
-  transition: border-color 0.15s ease, background-color 0.15s ease,
-    box-shadow 0.15s ease;
 
   &::placeholder {
-    color: $slate-subtle;
+    color: $text-subtle;
   }
 
-  &:hover {
-    border-color: $navy-primary;
-    background-color: $surface-white;
-  }
-
+  &:hover,
   &:focus {
     outline: none;
     border-color: $navy-primary;
-    background-color: $surface-white;
-    box-shadow: 0 0 0 3px rgba(43, 84, 126, 0.15);
   }
 }
 
 .toolbarActions {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding-bottom: 2px;
+  gap: 16px;
 }
 
 .resultCountPill {
-  font-size: 12.5px;
-  font-weight: 500;
-  color: $navy-text;
-  background-color: $navy-tint-bg;
-  border: 1px solid $navy-border;
-  padding: 5px 12px;
-  border-radius: 999px;
+  font-size: 16px;
+  color: $text-body;
   white-space: nowrap;
 
   strong {
-    color: $navy-primary;
     font-weight: 700;
   }
 }
 
 .resetButton {
-  height: 36px;
-  padding: 0 14px;
-  font-size: 13px;
-  font-weight: 600;
+  height: 42px;
+  padding: 0 16px;
+  font-size: 16px;
+  font-weight: 700;
   color: $surface-white;
   background-color: $navy-primary;
   border: none;
-  border-radius: 8px;
+  border-radius: 0;
+  box-shadow: none;
   cursor: pointer;
   white-space: nowrap;
-  transition: background-color 0.15s ease;
 
   &:hover {
-    background-color: $navy-text;
+    background-color: $navy-dark;
   }
 }
 
-// FilesTable.tsx
+// =========================================================
+// PRIMARY & SECONDARY FILE GROUPS
+// =========================================================
+// The file groups sit in their own bordered panel, inset from the workspace
+// edges, so the table reads as separate from the filter toolbar above it.
+.fileGroupsContainer {
+  display: flex;
+  flex-direction: column;
+  margin: 20px 24px 24px;
+  border: 1px solid $border-card;
+  background-color: $surface-white;
+}
+
+.fileGroupSection {
+  display: flex;
+  flex-direction: column;
+
+  & + & {
+    border-top: 1px solid $border-card;
+  }
+}
+
+.fileGroupHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 14px 24px;
+  background-color: $tint-bg;
+  border-bottom: 1px solid $border-divider;
+}
+
+.fileGroupTitleRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.fileGroupTitle {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 500;
+  color: $text-body;
+}
+
+.fileGroupSubtitle {
+  font-size: 15px;
+  color: $text-muted;
+}
+
+.fileGroupCountBadge,
+.fileGroupCountBadgeSecondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 8px;
+  font-size: 14px;
+  font-weight: 700;
+  border-radius: 0;
+}
+
+.fileGroupCountBadge {
+  color: $surface-white;
+  background-color: $navy-primary;
+}
+
+.fileGroupCountBadgeSecondary {
+  color: $navy-primary;
+  background-color: $navy-tag-bg;
+}
+
+// =========================================================
+// FILES TABLE (FilesTable.tsx)
+// =========================================================
 .tableWrapper {
   width: 100%;
   overflow-x: auto;
@@ -240,16 +343,14 @@ $border-row: #f1f5f9;
 .filesTable {
   width: 100%;
   border-collapse: collapse;
-  font-size: 14px;
+  font-size: 16px;
 
   thead tr {
-    background-color: $surface-subtle;
-    border-bottom: 1px solid $border-light;
-    color: $slate-text;
-    font-size: 11.5px;
+    background-color: $surface-white;
+    border-bottom: 1px solid $border-card;
+    color: $text-body;
+    font-size: 15px;
     font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
   }
 
   th {
@@ -258,39 +359,38 @@ $border-row: #f1f5f9;
     white-space: nowrap;
 
     &:first-child {
-      padding-left: 20px;
+      padding-left: 24px;
     }
 
     &:last-child {
-      padding-right: 20px;
+      padding-right: 24px;
       text-align: right;
     }
   }
 
   tbody tr {
-    border-bottom: 1px solid $border-row;
-    transition: background-color 0.12s ease;
+    border-bottom: 1px solid $border-divider;
 
     &:last-child {
       border-bottom: none;
     }
 
     &:hover {
-      background-color: $surface-subtle;
+      background-color: $tint-bg;
     }
   }
 
   td {
     padding: 14px 16px;
-    color: $slate-text;
+    color: $text-body;
     vertical-align: middle;
 
     &:first-child {
-      padding-left: 20px;
+      padding-left: 24px;
     }
 
     &:last-child {
-      padding-right: 20px;
+      padding-right: 24px;
       text-align: right;
       white-space: nowrap;
     }
@@ -298,8 +398,8 @@ $border-row: #f1f5f9;
 }
 
 .fileNameCell {
-  font-weight: 600;
-  color: #1e293b;
+  font-weight: 700;
+  color: $text-body;
   word-break: break-word;
 }
 
@@ -310,12 +410,12 @@ $border-row: #f1f5f9;
 }
 
 .datatypeBadge {
-  font-size: 11.5px;
-  font-weight: 600;
-  color: $navy-text;
-  background-color: $navy-badge-bg;
+  font-size: 13px;
+  font-weight: 700;
+  color: $navy-primary;
+  background-color: $navy-tag-bg;
   padding: 2px 8px;
-  border-radius: 999px;
+  border-radius: 0;
   white-space: nowrap;
 }
 
@@ -329,212 +429,32 @@ $border-row: #f1f5f9;
 }
 
 .mutedPlaceholder {
-  color: $slate-subtle;
+  color: $text-subtle;
 }
 
 .downloadLink {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 6px 12px;
-  font-size: 12.5px;
-  font-weight: 600;
+  gap: 6px;
+  padding: 0 16px;
+  height: 36px;
+  font-size: 15px;
+  font-weight: 700;
   color: $surface-white;
   background-color: $navy-primary;
-  border-radius: 6px;
+  border-radius: 0;
+  box-shadow: none;
   text-decoration: none;
-  box-shadow: 0 1px 2px rgba(43, 84, 126, 0.25);
-  transition: background-color 0.15s ease;
 
   &:hover {
     color: $surface-white;
-    background-color: $navy-text;
+    background-color: $navy-dark;
     text-decoration: none;
   }
 }
 
 .unavailableText {
-  font-size: 12.5px;
-  color: $slate-subtle;
+  font-size: 15px;
+  color: $text-subtle;
   font-style: italic;
-}
-
-// Header and data tags
-.filesWorkspaceHeader {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 16px 20px 14px;
-  background-color: $navy-tint-bg;
-  border-bottom: 1px solid $navy-border;
-}
-
-.workspaceTitleRow {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.workspaceTitleGroup {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: $navy-dark;
-}
-
-.workspaceTitle {
-  margin: 0;
-  font-size: 18px;
-  font-weight: 700;
-  color: $navy-dark;
-}
-
-.workspaceSubtitle {
-  font-size: 14px;
-  color: $slate-muted;
-}
-
-.tagIcon {
-  flex-shrink: 0;
-  opacity: 0.85;
-}
-
-.datatypeTabsBar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  padding-bottom: 8px;
-}
-
-.datatypeTab {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding-top: 8px;
-  font-size: 13px;
-  font-weight: 600;
-  color: $navy-text;
-  background-color: $surface-white;
-  border: 1px solid $navy-border-input;
-  border-radius: 999px;
-  cursor: pointer;
-  white-space: nowrap;
-  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
-  transition: color 0.15s ease, background-color 0.15s ease,
-    border-color 0.15s ease, box-shadow 0.15s ease;
-
-  &:hover {
-    border-color: $navy-primary;
-    background-color: $navy-tint-hover;
-  }
-
-  &:focus-visible {
-    outline: 2px solid $navy-primary;
-    outline-offset: 2px;
-  }
-}
-
-.datatypeTabActive {
-  color: $surface-white;
-  background-color: $navy-primary;
-  border-color: $navy-primary;
-  box-shadow: 0 2px 5px rgba(43, 84, 126, 0.25);
-
-  &:hover {
-    color: $surface-white;
-    background-color: $navy-text;
-    border-color: $navy-text;
-  }
-}
-
-.tabCountBadge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 1px 7px;
-  font-size: 11px;
-  font-weight: 700;
-  color: $navy-text;
-  background-color: $navy-badge-bg;
-  border-radius: 999px;
-  transition: background-color 0.15s ease, color 0.15s ease;
-
-  .datatypeTabActive & {
-    color: $navy-text;
-    background-color: $surface-white;
-  }
-}
-
-// =========================================================
-// PRIMARY & SECONDARY FILE GROUPS
-// =========================================================
-.fileGroupsContainer {
-  display: flex;
-  flex-direction: column;
-}
-
-.fileGroupSection {
-  display: flex;
-  flex-direction: column;
-
-  & + & {
-    border-top: 2px solid $navy-border;
-  }
-}
-
-.fileGroupHeader {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 12px 20px;
-  background-color: $navy-tint-bg;
-  border-bottom: 1px solid $border-light;
-}
-
-.fileGroupTitleRow {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.fileGroupTitle {
-  margin: 0;
-  font-size: 14px;
-  font-weight: 700;
-  color: $navy-dark;
-  letter-spacing: -0.01em;
-}
-
-.fileGroupSubtitle {
-  font-size: 12px;
-  color: $slate-muted;
-}
-
-.fileGroupCountBadge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 1px 8px;
-  font-size: 11.5px;
-  font-weight: 700;
-  color: $surface-white;
-  background-color: $navy-primary;
-  border-radius: 999px;
-}
-
-.fileGroupCountBadgeSecondary {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 1px 8px;
-  font-size: 11.5px;
-  font-weight: 700;
-  color: $navy-text;
-  background-color: $navy-badge-bg;
-  border-radius: 999px;
 }

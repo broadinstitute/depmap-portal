@@ -1,6 +1,11 @@
-$depmap-navy: #1e3a5f;
-$depmap-blue: #2b547e;
-$depmap-slate: #64748b;
+$navy-primary: #2a3b68;
+$navy-dark: #1f2d50;
+$navy-tag-bg: #e1e5f1;
+$tint-bg: #f4f5fa;
+$border-card: #c9cdd6;
+$border-divider: #dfe2ea;
+$text-body: #212529;
+$text-muted: #3a3f47;
 
 .topNavBar {
   display: flex;
@@ -15,26 +20,23 @@ $depmap-slate: #64748b;
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  padding: 8px 16px 8px 10px;
-  font-size: 14px;
+  height: 40px;
+  padding: 0 18px 0 12px;
+  font-size: 16px;
   font-weight: 700;
-  color: $depmap-navy;
+  color: $navy-primary;
   background-color: #ffffff;
-  border: 1.5px solid $depmap-blue;
-  border-radius: 8px;
+  border: 1px solid $navy-primary;
+  border-radius: 0;
+  box-shadow: none;
   cursor: pointer;
-  box-shadow: 0 2px 5px rgba(30, 58, 95, 0.1);
-  transition: all 0.16s ease;
 
   &:hover {
     color: #ffffff;
-    background-color: $depmap-blue;
-    box-shadow: 0 4px 10px rgba(43, 84, 126, 0.24);
+    background-color: $navy-primary;
 
     .backArrow {
-      background-color: rgba(255, 255, 255, 0.2);
       color: #ffffff;
-      transform: translateX(-2px);
     }
   }
 }
@@ -43,142 +45,132 @@ $depmap-slate: #64748b;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 24px;
-  height: 24px;
-  border-radius: 6px;
-  background-color: rgba(43, 84, 126, 0.12);
-  color: $depmap-blue;
-  font-size: 14px;
+  color: $navy-primary;
+  font-size: 16px;
   font-weight: 700;
-  transition: transform 0.16s ease, background-color 0.16s ease,
-    color 0.16s ease;
 }
 
 .breadcrumb {
-  font-size: 12.5px;
-  color: $depmap-slate;
+  font-size: 16px;
+  color: $text-muted;
   display: flex;
   align-items: center;
   gap: 6px;
 
   strong {
-    color: $depmap-navy;
-    font-weight: 600;
+    color: $text-body;
+    font-weight: 700;
   }
 }
 
 .overviewCard {
-  border: 1px solid #d5dfec;
-  border-left: 4px solid $depmap-blue;
-  border-radius: 10px;
-  background-color: #f8fafd;
-  box-shadow: 0 1px 4px rgba(30, 58, 95, 0.05);
-  padding: 20px 24px;
+  border: 1px solid $border-card;
+  border-radius: 0;
+  background-color: #ffffff;
+  box-shadow: none;
+  padding: 0 0 20px;
 }
 
 .overviewHeader {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  align-items: center;
+  align-items: baseline;
   gap: 12px;
-
-  &.withDescription {
-    margin-bottom: 12px;
-  }
+  padding: 16px 24px;
+  background-color: $tint-bg;
+  border-bottom: 1px solid $border-divider;
 }
 
 .overviewTitleGroup {
   display: flex;
-  align-items: center;
-  gap: 10px;
+  align-items: baseline;
+  gap: 12px;
 
   h2 {
     margin: 0;
-    font-size: 19px;
-    font-weight: 700;
-    color: #1a2b42;
-    letter-spacing: -0.01em;
+    font-size: 24px;
+    font-weight: 500;
+    line-height: 1.2;
+    color: $text-body;
   }
 }
 
 .releaseLabel {
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: $depmap-slate;
+  letter-spacing: 0.04em;
+  color: $text-muted;
 }
 
 .versionBadge {
-  font-size: 12.5px;
-  font-weight: 600;
-  color: $depmap-blue;
-  background-color: #ffffff;
-  border: 1px solid #c5d4e6;
-  padding: 3px 10px;
-  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 700;
+  color: $navy-primary;
+  background-color: $navy-tag-bg;
+  padding: 2px 10px;
+  border-radius: 0;
 }
 
 .publishedDate {
-  font-size: 13px;
-  font-weight: 500;
-  color: #526071;
+  font-size: 15px;
+  color: $text-muted;
+}
+
+// Body sections sit inside the card, below the header band, with the same
+// side padding as the header.
+.overviewCard > div:not(.overviewHeader) {
+  margin: 20px 24px 0;
 }
 
 .description {
-  padding-top: 12px;
-  border-top: 1px solid #e2e8f0;
-  font-size: 14px;
-  line-height: 1.65;
-  color: #3b4754;
+  font-size: 16px;
+  line-height: 1.6;
+  color: $text-body;
   max-width: 85ch;
 }
+
 .fundingSection {
-  margin-top: 1.25rem;
-  padding-top: 1rem;
-  border-top: 1px solid #e2e8f0;
+  padding-top: 16px;
+  border-top: 1px solid $border-divider;
   display: flex;
   flex-direction: column;
   gap: 0.35rem;
 }
 
 .fundingLabel {
-  font-size: 14px;
-  font-weight: 600;
-  color: #475569;
-  letter-spacing: 0.01em;
+  font-size: 16px;
+  font-weight: 700;
+  color: $text-body;
 }
 
 .fundingText {
   margin: 0;
-  font-size: 14px;
+  font-size: 16px;
   line-height: 1.6;
-  color: #3b4754;
+  color: $text-body;
   white-space: pre-line;
 }
 
 .citationSection {
-  margin-top: 12px;
-  padding-top: 12px;
-  border-top: 1px solid #e5e7eb; // optional, match fundingSection if it has one
+  padding-top: 16px;
+  border-top: 1px solid $border-divider;
   background-color: transparent;
 }
 
 .citationLabel {
   display: block;
-  font-size: 14px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: #6b7280; // match .fundingLabel color
+  font-size: 16px;
+  font-weight: 700;
+  color: $text-body;
   margin-bottom: 4px;
 }
 
 .citationText {
   background-color: transparent;
   color: inherit;
-  font-size: 14px;
+  font-size: 16px;
   line-height: 1.5;
 
   // Override github-markdown-css / inner <Markdown> wrapper background & defaults
@@ -191,8 +183,8 @@ $depmap-slate: #64748b;
 
   h4 {
     margin: 0 0 4px;
-    font-size: 14px;
-    font-weight: 600;
+    font-size: 16px;
+    font-weight: 700;
     color: inherit;
   }
 

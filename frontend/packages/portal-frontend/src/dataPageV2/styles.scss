@@ -2,10 +2,23 @@
 
 .ReleasesPanel {
   padding-bottom: 30px;
-  padding-top: 20px;
   margin-bottom: 60px;
-  margin-left: 80px;
-  margin-right: 24px;
+}
+
+// Horizontal inset for content that sits inside the full-width panel.
+// The filter banner uses the same left/right values for its own padding.
+$content-inset-left: 80px;
+$content-inset-right: 24px;
+
+.ContentInset {
+  margin-left: $content-inset-left;
+  margin-right: $content-inset-right;
+}
+
+// The filter banner now sits flush under the tabs, so the version file view
+// (which has no banner) keeps its own top spacing.
+.FileViewInset {
+  padding-top: 20px;
 }
 
 .FilterSection {
@@ -239,9 +252,10 @@ $depmap-navy: #2a3b68;
   background: #f4f5fa;
   border: 0;
   border-radius: 0;
-  padding: 28px 24px 32px;
+  // Full-width background; the padding keeps the content aligned with the
+  // release cards below (see .ContentInset).
+  padding: 28px $content-inset-right 32px $content-inset-left;
   margin-bottom: 24px;
-  box-shadow: none;
   text-align: left;
 }
 
