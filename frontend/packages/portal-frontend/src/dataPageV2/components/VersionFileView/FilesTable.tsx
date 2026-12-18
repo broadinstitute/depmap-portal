@@ -3,7 +3,7 @@ import styles from "./FilesTable.scss";
 import { ReleaseFile } from "@depmap/types";
 import { VersionBadge } from "src/dataPage/components/VersionBadge";
 import { Markdown } from "@depmap/common-components";
-import { useTermsDefinitions } from "src/dataPageV2/contexts/TermsDefinitionsContext";
+import { useDataPageConfig } from "src/dataPageV2/contexts/DataPageConfigContext";
 import { DownloadGlyph } from "@depmap/downloads";
 
 interface FilesTableProps {
@@ -131,7 +131,7 @@ const FilesTable: React.FC<FilesTableProps> = ({
   files,
   releaseTerms = undefined,
 }) => {
-  const termsDefinitions = useTermsDefinitions();
+  const { termsDefinitions } = useDataPageConfig();
   const [expandedRows, setExpandedRows] = useState<Record<string, boolean>>({});
 
   const processedRows = useMemo(
