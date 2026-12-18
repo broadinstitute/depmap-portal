@@ -3,6 +3,7 @@ import { ReleaseVersion } from "@depmap/types";
 import { Markdown } from "@depmap/common-components";
 import { useDataPageConfig } from "src/dataPageV2/contexts/DataPageConfigContext";
 import styles from "./VersionHeader.scss";
+import { safeUrl } from "src/dataPage/utils";
 
 interface VersionHeaderProps {
   version: ReleaseVersion;
@@ -95,7 +96,7 @@ const VersionHeader: React.FC<VersionHeaderProps> = ({ version, onBack }) => {
         {dataUsageUrl && (
           <div>
             For datasets to use in publication, please see our{" "}
-            <a target="_blank" rel="noreferrer" href={dataUsageUrl}>
+            <a target="_blank" rel="noreferrer" href={safeUrl(dataUsageUrl)}>
               data usage guidelines
             </a>
             .
