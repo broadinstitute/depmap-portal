@@ -30,7 +30,7 @@ const DataTags: React.FC<DataTagsProps> = ({
 
   return (
     <div
-      role="tablist"
+      role="group"
       aria-label="Files by Data Tag"
       className={styles.tagTabsBar}
     >
@@ -40,8 +40,7 @@ const DataTags: React.FC<DataTagsProps> = ({
           <button
             key={tab.value || "all"}
             type="button"
-            role="tab"
-            aria-selected={isActive}
+            aria-pressed={isActive}
             className={`${styles.tagTab} ${
               isActive ? styles.tagTabActive : ""
             }`}

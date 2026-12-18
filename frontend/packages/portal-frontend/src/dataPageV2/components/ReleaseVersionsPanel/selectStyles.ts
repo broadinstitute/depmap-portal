@@ -9,8 +9,8 @@ const getOptionBackgroundColor = (
   isSelected: boolean,
   isFocused: boolean
 ): string => {
-  if (isSelected) return "#a8529d";
-  if (isFocused) return "#faf5f9";
+  if (isSelected) return "#2a3b68";
+  if (isFocused) return "#f4f5fa";
   return "#ffffff";
 };
 
@@ -25,18 +25,15 @@ export const getFilterSelectStyles = (
     ...base,
     minHeight: "42px",
     height: "42px",
-    fontSize: "14px",
+    fontSize: "16px",
     fontWeight: hasValue ? 600 : 400,
-    borderRadius: "8px",
+    borderRadius: 0,
     backgroundColor: "#ffffff",
-    borderWidth: "1.5px",
-    borderColor: state.isFocused || hasValue ? "#a8529d" : "#cfa8c9",
-    boxShadow: state.isFocused
-      ? "0 0 0 3px rgba(168, 82, 157, 0.22)"
-      : "0 2px 4px rgba(102, 42, 94, 0.06)",
-    transition: "all 0.15s ease",
+    borderWidth: "1px",
+    borderColor: state.isFocused || hasValue ? "#2a3b68" : "#b9bec9",
+    boxShadow: "none",
     "&:hover": {
-      borderColor: "#a8529d",
+      borderColor: "#2a3b68",
     },
   }),
   valueContainer: (base) => ({
@@ -54,7 +51,13 @@ export const getFilterSelectStyles = (
   }),
   placeholder: (base) => ({
     ...base,
-    color: "#718096",
+    color: "#5c6370",
+  }),
+  menu: (base) => ({
+    ...base,
+    borderRadius: 0,
+    boxShadow: "none",
+    border: "1px solid #b9bec9",
   }),
   singleValue: (base) => ({
     ...base,

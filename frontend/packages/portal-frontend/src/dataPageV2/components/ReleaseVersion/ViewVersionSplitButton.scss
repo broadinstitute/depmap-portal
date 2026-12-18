@@ -1,0 +1,126 @@
+$depmap-navy: #2a3b68;
+$depmap-navy-dark: #1f2d50;
+$depmap-border: #b9bec9;
+$depmap-tint: #f4f5fa;
+
+.container {
+  position: relative;
+  display: inline-flex;
+  z-index: 1;
+}
+
+// Cards that follow this one have their own positioned buttons at the same
+// z-index, and later siblings paint on top. Lift the open one above them.
+.containerOpen {
+  z-index: 100;
+}
+
+.primaryButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 18px;
+  background-color: $depmap-navy;
+  color: #ffffff;
+  border: 1px solid $depmap-navy;
+  border-radius: 0;
+  box-shadow: none;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+
+  &:hover {
+    background-color: $depmap-navy-dark;
+  }
+}
+
+.versionsButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  box-sizing: border-box;
+  padding: 0 14px;
+  background-color: #ffffff;
+  color: $depmap-navy;
+  border: 1px solid $depmap-navy;
+  border-left: 0;
+  border-radius: 0;
+  box-shadow: none;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+
+  &:hover {
+    background-color: $depmap-tint;
+  }
+}
+
+.caret {
+  width: 0;
+  height: 0;
+  border-left: 5px solid transparent;
+  border-right: 5px solid transparent;
+  border-top: 6px solid $depmap-navy;
+}
+
+.menu {
+  position: absolute;
+  top: 44px;
+  right: 0;
+  min-width: 260px;
+  width: max-content;
+  max-height: 280px;
+  overflow-y: auto;
+  padding: 6px 0;
+  background-color: #ffffff;
+  border: 1px solid $depmap-border;
+  border-radius: 0;
+  box-shadow: none;
+  text-align: left;
+}
+
+.menuHeading {
+  position: sticky;
+  top: -6px;
+  background-color: #ffffff;
+  padding: 8px 16px 6px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #4a5060;
+}
+
+.menuItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  width: 100%;
+  padding: 10px 16px;
+  background: transparent;
+  border: 0;
+  color: #212529;
+  font-size: 16px;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    background-color: $depmap-tint;
+  }
+}
+
+.menuItemLatest {
+  background-color: $depmap-tint;
+}
+
+.latestTag {
+  padding: 2px 8px;
+  background-color: #e1e5f1;
+  color: $depmap-navy;
+  font-size: 13px;
+  font-weight: 700;
+}

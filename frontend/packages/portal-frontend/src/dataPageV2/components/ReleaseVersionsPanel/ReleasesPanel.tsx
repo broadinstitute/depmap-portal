@@ -17,6 +17,7 @@ const ReleasesContent: React.FC = () => {
     error,
     selectedVersion,
     setSelectedVersion,
+    isRestoringFromUrl,
   } = useReleaseVersionsContext();
 
   const savedScrollYRef = useRef<number>(0);
@@ -87,17 +88,32 @@ const ReleasesContent: React.FC = () => {
     );
   };
 
+  // The URL points at a specific release version. Show a loading state until
+  // it's resolved so the release list and filter bar don't flash first.
+  if (isRestoringFromUrl) {
+    return (
+      <div className={styles.ReleasesPanel}>
+        <div className={`${styles.ContentInset} ${styles.FileViewInset}`}>
+          <div className={styles.loading}>Loading release files...</div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className={styles.ReleasesPanel}>
       {selectedVersion && selectedVersion.files && (
-        <VersionFileView
-          version={selectedVersion}
-          onBack={handleBackToReleases}
-        />
+        <div className={`${styles.ContentInset} ${styles.FileViewInset}`}>
+          <VersionFileView
+            version={selectedVersion}
+            onBack={handleBackToReleases}
+          />
+        </div>
       )}
       <div className={selectedVersion ? styles.hidden : undefined}>
+        {/* Full width so its background can span the whole page */}
         <ReleaseVersionsFilterBar />
-        {renderReleasesContent()}
+        <div className={styles.ContentInset}>{renderReleasesContent()}</div>
       </div>
     </div>
   );

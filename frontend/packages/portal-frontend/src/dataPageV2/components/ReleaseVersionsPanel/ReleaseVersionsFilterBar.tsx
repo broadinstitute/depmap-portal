@@ -17,11 +17,6 @@ const FilterBarHeader: React.FC<FilterBarHeaderProps> = ({
 }) => (
   <div className={styles.filterHeader}>
     <div className={styles.filterTitleGroup}>
-      {/* aria-hidden="true" => This Icon is decorative. Should be ignored by assistive tech */}
-      <div className={styles.filterIconBadge} aria-hidden="true">
-        <i className="glyphicon glyphicon-filter" />
-      </div>
-
       <div>
         <div className={styles.filterTitleRow}>
           <h2>Filter Releases</h2>
@@ -32,7 +27,7 @@ const FilterBarHeader: React.FC<FilterBarHeaderProps> = ({
           )}
         </div>
         <p className={styles.filterSubtitle}>
-          Narrow down releases by data type or publication window
+          Narrow down releases by data tag or publication window
         </p>
       </div>
     </div>
@@ -98,7 +93,7 @@ const ReleaseVersionsFilterBar: React.FC = () => {
 
       <div className={styles.filterControlsRow}>
         <div className={`${styles.filterControlGroup} ${styles.tagControl}`}>
-          <label htmlFor="tag-filter">Data Type</label>
+          <label htmlFor="tag-filter">Data Tag</label>
           <Select<SelectOption, false>
             inputId="tag-filter"
             isClearable
@@ -106,7 +101,7 @@ const ReleaseVersionsFilterBar: React.FC = () => {
             menuPortalTarget={document.body}
             onMenuOpen={handleLoadTags}
             placeholder={
-              isOptionsLoading ? "Loading types..." : "Select data type..."
+              isOptionsLoading ? "Loading tags..." : "Select data tag..."
             }
             isLoading={isOptionsLoading}
             options={tagOptions}

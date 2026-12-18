@@ -4,12 +4,19 @@ import { ReleaseFile } from "@depmap/types";
 import { VersionBadge } from "src/dataPage/components/VersionBadge";
 import { Markdown } from "@depmap/common-components";
 import { useDataPageConfig } from "src/dataPageV2/contexts/DataPageConfigContext";
-import { DownloadGlyph } from "@depmap/downloads";
+import { DownloadGlyph, DownloadLink } from "@depmap/downloads";
 
 interface FilesTableProps {
   files: ReleaseFile[];
   releaseTerms?: string;
+  // The currently selected file (mirrored to the URL by the parent). Selecting
+  // a row, by click or with the Up/Down arrow keys, calls `onSelectFile`.
+  selectedFileName?: string;
+  onSelectFile?: (fileName: string) => void;
 }
+
+const normalizeName = (name?: string): string =>
+  (name ?? "").trim().toLowerCase();
 
 /**
  * Maximum number of plain-text characters (excluding HTML tags) shown in a
@@ -130,12 +137,11 @@ const getTruncatedHtml = (
 const FilesTable: React.FC<FilesTableProps> = ({
   files,
   releaseTerms = undefined,
+  selectedFileName = undefined,
+  onSelectFile = undefined,
 }) => {
   const { termsDefinitions } = useDataPageConfig();
   const [expandedRows, setExpandedRows] = useState<Record<string, boolean>>({});
-  const [highlightedRowKey, setHighlightedRowKey] = useState<string | null>(
-    null
-  );
   const [copiedRowKey, setCopiedRowKey] = useState<string | null>(null);
   const rowRefs = useRef<Record<string, HTMLTableRowElement | null>>({});
   const hasScrolledToFileRef = useRef(false);
@@ -183,17 +189,20 @@ const FilesTable: React.FC<FilesTableProps> = ({
     if (!match) return;
 
     hasScrolledToFileRef.current = true;
-    setHighlightedRowKey(match.rowKey);
 
     if (match.isTruncated) {
       setExpandedRows((prev) => ({ ...prev, [match.rowKey]: true }));
     }
 
     requestAnimationFrame(() => {
-      rowRefs.current[match.rowKey]?.scrollIntoView({
+      const row = rowRefs.current[match.rowKey];
+      row?.scrollIntoView({
         behavior: "smooth",
         block: "center",
       });
+      // Focus the row so the Up/Down arrow keys work right away.
+      // preventScroll keeps focus() from interrupting the smooth scroll above.
+      row?.focus({ preventScroll: true });
     });
   }, [targetFileName, processedRows]);
 
@@ -242,6 +251,43 @@ const FilesTable: React.FC<FilesTableProps> = ({
     }));
   };
 
+  const normalizedSelectedName = normalizeName(selectedFileName);
+  const isRowSelected = (file: ReleaseFile) =>
+    normalizedSelectedName !== "" &&
+    normalizeName(file.file_name) === normalizedSelectedName;
+
+  // Roving tabindex: only one row of this table is in the Tab order, the
+  // selected row if there is one, otherwise the first. Arrow keys do the rest.
+  const selectedRow = processedRows.find(({ file }) => isRowSelected(file));
+  const tabStopRowKey = (selectedRow ?? processedRows[0])?.rowKey;
+
+  const selectRow = (index: number) => {
+    const target = processedRows[index];
+    if (!target) return;
+
+    rowRefs.current[target.rowKey]?.focus();
+    if (target.file.file_name) {
+      onSelectFile?.(target.file.file_name);
+    }
+  };
+
+  const handleRowKeyDown = (
+    event: React.KeyboardEvent<HTMLTableRowElement>,
+    index: number
+  ) => {
+    if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
+      return;
+    }
+    // React events bubble through portals, so ignore keys pressed in a modal
+    // (such as the download terms dialog) that belongs to a row.
+    if (!event.currentTarget.contains(event.target as Node)) return;
+
+    event.preventDefault();
+    const nextIndex = event.key === "ArrowDown" ? index + 1 : index - 1;
+    selectRow(Math.min(Math.max(nextIndex, 0), processedRows.length - 1));
+  };
+
   return (
     <div className={styles.tableWrapper}>
       <table className={styles.filesTable}>
@@ -259,118 +305,140 @@ const FilesTable: React.FC<FilesTableProps> = ({
           </tr>
         </thead>
         <tbody>
-          {processedRows.map(({ file, rowKey, previewHtml, isTruncated }) => {
-            const downloadUrl = file.signed_url;
-            const isExpanded = Boolean(expandedRows[rowKey]);
-            const isHighlighted = highlightedRowKey === rowKey;
-            const isCopied = copiedRowKey === rowKey;
+          {processedRows.map(
+            ({ file, rowKey, previewHtml, isTruncated }, rowIndex) => {
+              const downloadUrl = file.signed_url;
+              const isExpanded = Boolean(expandedRows[rowKey]);
+              const isHighlighted = isRowSelected(file);
+              const isCopied = copiedRowKey === rowKey;
 
-            return (
-              <tr
-                key={rowKey}
-                ref={(el) => {
-                  rowRefs.current[rowKey] = el;
-                }}
-                className={isHighlighted ? styles.highlightedRow : undefined}
-              >
-                <td className={styles.fileNameCell} title={file.file_name}>
-                  <div className={styles.fileNameWrapper}>
-                    <span className={styles.fileNameText}>
-                      {file.file_name}
-                    </span>
-                    {file.version && (
-                      <VersionBadge versionNumber={file.version} />
-                    )}
-                  </div>
-                </td>
-                <td>
-                  {file.tags && file.tags.length > 0 ? (
-                    <div className={styles.tagBadges}>
-                      {file.tags.map((tag: string) => (
-                        <span key={tag} className={styles.tagBadge}>
-                          {tag}
-                        </span>
-                      ))}
+              return (
+                <tr
+                  key={rowKey}
+                  ref={(el) => {
+                    rowRefs.current[rowKey] = el;
+                  }}
+                  className={`${styles.selectableRow} ${
+                    isHighlighted ? styles.highlightedRow : ""
+                  }`}
+                  tabIndex={rowKey === tabStopRowKey ? 0 : -1}
+                  aria-current={isHighlighted ? "true" : undefined}
+                  onKeyDown={(event) => handleRowKeyDown(event, rowIndex)}
+                  onClick={() => {
+                    if (file.file_name) onSelectFile?.(file.file_name);
+                  }}
+                >
+                  <td className={styles.fileNameCell} title={file.file_name}>
+                    <div className={styles.fileNameWrapper}>
+                      <span className={styles.fileNameText}>
+                        {/* Same terms + download flow as the download glyph */}
+                        {downloadUrl && releaseTerms && file.file_name ? (
+                          <DownloadLink
+                            terms={releaseTerms}
+                            downloadUrl={downloadUrl}
+                            termsDefinitions={termsDefinitions}
+                            buttonText={file.file_name}
+                          />
+                        ) : (
+                          file.file_name
+                        )}
+                      </span>
+                      {file.version && (
+                        <VersionBadge versionNumber={file.version} />
+                      )}
                     </div>
-                  ) : (
-                    <span className={styles.placeholderDash}>—</span>
-                  )}
-                </td>
-                <td className={styles.sizeCell}>
-                  {file.size ? file.size : "—"}
-                </td>
-                <td className={styles.descriptionCell}>
-                  {file.description ? (
-                    <div className={styles.descriptionWrapper}>
-                      <Markdown className={styles.descriptionText}>
-                        {isExpanded || !isTruncated
-                          ? file.description
-                          : previewHtml}
-                      </Markdown>
+                  </td>
+                  <td>
+                    {file.tags && file.tags.length > 0 ? (
+                      <div className={styles.tagBadges}>
+                        {file.tags.map((tag: string) => (
+                          <span key={tag} className={styles.tagBadge}>
+                            {tag}
+                          </span>
+                        ))}
+                      </div>
+                    ) : (
+                      <span className={styles.placeholderDash}>—</span>
+                    )}
+                  </td>
+                  <td className={styles.sizeCell}>
+                    {file.size ? file.size : "—"}
+                  </td>
+                  <td className={styles.descriptionCell}>
+                    {file.description ? (
+                      <div className={styles.descriptionWrapper}>
+                        <Markdown className={styles.descriptionText}>
+                          {isExpanded || !isTruncated
+                            ? file.description
+                            : previewHtml}
+                        </Markdown>
 
-                      {isTruncated && (
+                        {isTruncated && (
+                          <button
+                            type="button"
+                            className={styles.toggleDescriptionButton}
+                            aria-expanded={isExpanded}
+                            onClick={() => toggleRow(rowKey)}
+                          >
+                            <span>
+                              {isExpanded ? "Show less" : "Show more"}
+                            </span>
+                            <span
+                              className={`glyphicon glyphicon-chevron-down ${
+                                isExpanded ? styles.toggleChevronExpanded : ""
+                              }`}
+                              aria-hidden="true"
+                            />
+                          </button>
+                        )}
+                      </div>
+                    ) : (
+                      <span className={styles.placeholderDash}>—</span>
+                    )}
+                  </td>
+                  <td className={styles.downloadCell}>
+                    <div className={styles.actionButtons}>
+                      {file.file_name && (
                         <button
                           type="button"
-                          className={styles.toggleDescriptionButton}
-                          aria-expanded={isExpanded}
-                          onClick={() => toggleRow(rowKey)}
+                          className={`${styles.copyLinkButton} ${
+                            isCopied ? styles.copyLinkButtonCopied : ""
+                          }`}
+                          title={
+                            isCopied ? "Link copied!" : "Copy link to this file"
+                          }
+                          aria-label={`Copy link to ${file.file_name}`}
+                          onClick={() =>
+                            handleCopyFileUrl(rowKey, file.file_name)
+                          }
                         >
-                          <span>{isExpanded ? "Show less" : "Show more"}</span>
                           <span
-                            className={`glyphicon glyphicon-chevron-down ${
-                              isExpanded ? styles.toggleChevronExpanded : ""
+                            className={`glyphicon ${
+                              isCopied ? "glyphicon-ok" : "glyphicon-link"
                             }`}
                             aria-hidden="true"
                           />
                         </button>
                       )}
-                    </div>
-                  ) : (
-                    <span className={styles.placeholderDash}>—</span>
-                  )}
-                </td>
-                <td className={styles.downloadCell}>
-                  <div className={styles.actionButtons}>
-                    {file.file_name && (
-                      <button
-                        type="button"
-                        className={`${styles.copyLinkButton} ${
-                          isCopied ? styles.copyLinkButtonCopied : ""
-                        }`}
-                        title={
-                          isCopied ? "Link copied!" : "Copy link to this file"
-                        }
-                        aria-label={`Copy link to ${file.file_name}`}
-                        onClick={() =>
-                          handleCopyFileUrl(rowKey, file.file_name)
-                        }
-                      >
-                        <span
-                          className={`glyphicon ${
-                            isCopied ? "glyphicon-ok" : "glyphicon-link"
-                          }`}
-                          aria-hidden="true"
-                        />
-                      </button>
-                    )}
 
-                    {downloadUrl && releaseTerms ? (
-                      <DownloadGlyph
-                        terms={releaseTerms}
-                        downloadUrl={downloadUrl}
-                        termsDefinitions={termsDefinitions}
-                        isDownloadModal
-                      />
-                    ) : (
-                      <span className={styles.unavailableText}>
-                        Unavailable
-                      </span>
-                    )}
-                  </div>
-                </td>
-              </tr>
-            );
-          })}
+                      {downloadUrl && releaseTerms ? (
+                        <DownloadGlyph
+                          terms={releaseTerms}
+                          downloadUrl={downloadUrl}
+                          termsDefinitions={termsDefinitions}
+                          isDownloadModal
+                        />
+                      ) : (
+                        <span className={styles.unavailableText}>
+                          Unavailable
+                        </span>
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              );
+            }
+          )}
         </tbody>
       </table>
     </div>

@@ -2,10 +2,23 @@
 
 .ReleasesPanel {
   padding-bottom: 30px;
-  padding-top: 20px;
   margin-bottom: 60px;
-  margin-left: 80px;
-  margin-right: 24px;
+}
+
+// Horizontal inset for content that sits inside the full-width panel.
+// The filter banner uses the same left/right values for its own padding.
+$content-inset-left: 80px;
+$content-inset-right: 24px;
+
+.ContentInset {
+  margin-left: $content-inset-left;
+  margin-right: $content-inset-right;
+}
+
+// The filter banner now sits flush under the tabs, so the version file view
+// (which has no banner) keeps its own top spacing.
+.FileViewInset {
+  padding-top: 20px;
 }
 
 .FilterSection {
@@ -229,25 +242,20 @@
   }
 }
 
-$depmap-purple: #a8529d;
-$depmap-purple-dark: #4a2545;
-$depmap-purple-text: #2b1628;
-$depmap-purple-muted: #6b4c67;
-$depmap-border: #d9b8d4;
-$depmap-badge-border: #dfc2db;
+$depmap-navy: #2a3b68;
 
 .filterBanner {
   display: flex;
   flex-direction: column;
   width: 100%;
   box-sizing: border-box;
-  background: linear-gradient(135deg, #faf0f8 0%, #f3e2f0 100%);
-  border: 1.5px solid $depmap-border;
-  border-top: 4px solid $depmap-purple;
-  border-radius: 12px;
-  padding: 20px 24px;
+  background: #f4f5fa;
+  border: 0;
+  border-radius: 0;
+  // Full-width background; the padding keeps the content aligned with the
+  // release cards below (see .ContentInset).
+  padding: 28px $content-inset-right 32px $content-inset-left;
   margin-bottom: 24px;
-  box-shadow: 0 6px 18px rgba(168, 82, 157, 0.12);
   text-align: left;
 }
 
@@ -259,28 +267,13 @@ $depmap-badge-border: #dfc2db;
   align-items: center;
   gap: 12px;
   width: 100%;
-  margin-bottom: 16px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid rgba(168, 82, 157, 0.18);
+  margin-bottom: 20px;
 }
 
 .filterTitleGroup {
   display: flex;
   align-items: center;
   gap: 12px;
-}
-
-.filterIconBadge {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 8px;
-  background-color: $depmap-purple;
-  color: #ffffff;
-  flex-shrink: 0;
-  box-shadow: 0 2px 6px rgba(168, 82, 157, 0.3);
 }
 
 .filterTitleRow {
@@ -290,41 +283,34 @@ $depmap-badge-border: #dfc2db;
 
   h2 {
     margin: 0;
-    font-size: 14px;
-    font-weight: 700;
-    color: $depmap-purple-text;
-    letter-spacing: -0.01em;
+    font-size: 28px;
+    font-weight: 500;
+    line-height: 1.2;
+    color: #212529;
   }
 }
 
 .activeFiltersPill {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
   color: #ffffff;
-  background-color: $depmap-purple;
+  background-color: $depmap-navy;
   padding: 2px 9px;
-  border-radius: 999px;
+  border-radius: 0;
 }
 
 .filterSubtitle {
-  margin: 2px 0 0 0;
-  font-size: 12.5px;
-  color: $depmap-purple-muted;
+  margin: 6px 0 0 0;
+  font-size: 16px;
+  color: #3a3f47;
 }
 
 .resultCountPill {
-  font-size: 13px;
-  font-weight: 500;
-  color: $depmap-purple-dark;
-  background-color: #ffffff;
-  border: 1px solid $depmap-badge-border;
-  padding: 5px 12px;
-  border-radius: 999px;
+  font-size: 16px;
+  color: #212529;
   white-space: nowrap;
-  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
 
   strong {
-    color: $depmap-purple;
     font-weight: 700;
   }
 }
@@ -345,19 +331,14 @@ $depmap-badge-border: #dfc2db;
 
   label {
     margin: 0;
-    font-size: 12px;
+    font-size: 16px;
     font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    color: $depmap-purple-dark;
+    color: #212529;
   }
 }
 
-.datatypeControl {
-  flex: 1 1 280px;
-  max-width: 380px;
-}
-
+// Both filter dropdowns share the same sizing so they always line up.
+.tagControl,
 .dateRangeControl {
   flex: 0 1 240px;
   min-width: 220px;
@@ -366,19 +347,18 @@ $depmap-badge-border: #dfc2db;
 .resetFiltersButton {
   height: 42px;
   padding: 0 16px;
-  font-size: 13px;
-  font-weight: 600;
+  font-size: 16px;
+  font-weight: 700;
   color: #ffffff;
-  background-color: $depmap-purple;
+  background-color: $depmap-navy;
   border: none;
-  border-radius: 8px;
+  border-radius: 0;
   cursor: pointer;
   white-space: nowrap;
-  box-shadow: 0 2px 5px rgba(168, 82, 157, 0.25);
-  transition: background-color 0.15s ease;
+  box-shadow: none;
 
   &:hover {
-    background-color: darken($depmap-purple, 7%);
+    background-color: darken($depmap-navy, 7%);
   }
 }
 

@@ -1,11 +1,20 @@
-$depmap-navy: #1e3a5f;
-$depmap-blue: #2b547e;
+// Flat, square styling shared with the Release cards.
+$navy-primary: #2a3b68;
+$navy-dark: #1f2d50;
+$navy-tag-bg: #e1e5f1;
+$tint-bg: #f4f5fa;
+$border-card: #c9cdd6;
+$border-divider: #dfe2ea;
+$border-row: #d3d7e2;
+$text-body: #212529;
+$text-muted: #3a3f47;
+$text-subtle: #5c6370;
 
 .emptyMessage {
   padding: 36px;
   text-align: center;
-  color: #64748b;
-  font-size: 14px;
+  color: $text-muted;
+  font-size: 16px;
 }
 
 .tableWrapper {
@@ -15,16 +24,14 @@ $depmap-blue: #2b547e;
 .filesTable {
   width: 100%;
   border-collapse: collapse;
-  font-size: 13.5px;
+  font-size: 16px;
 
   thead tr {
-    background-color: #f8fafc;
-    border-bottom: 1px solid #e2e8f0;
-    color: #475569;
-    font-size: 11.5px;
+    background-color: $tint-bg;
+    border-bottom: 1px solid $border-card;
+    color: $text-body;
+    font-size: 15px;
     font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
   }
 
   th {
@@ -32,17 +39,19 @@ $depmap-blue: #2b547e;
     text-align: left;
 
     &:first-child {
-      padding-left: 20px;
+      padding-left: 24px;
     }
 
     &:last-child {
-      padding-right: 20px;
+      padding-right: 24px;
       text-align: right;
     }
   }
 
+  // Rows are separated by a clear divider line (no alternating shading).
   tbody tr {
-    border-bottom: 1px solid #f1f5f9;
+    border-bottom: 1px solid $border-row;
+    background-color: #ffffff;
 
     &:last-child {
       border-bottom: none;
@@ -51,21 +60,22 @@ $depmap-blue: #2b547e;
 
   td {
     padding: 14px 16px;
-    color: #475569;
+    color: $text-body;
+    vertical-align: top;
 
     &:first-child {
-      padding-left: 20px;
+      padding-left: 24px;
     }
 
     &:last-child {
-      padding-right: 20px;
+      padding-right: 24px;
     }
   }
 }
 
 .fileNameCell {
-  font-weight: 600;
-  color: #1e293b;
+  font-weight: 700;
+  color: $text-body;
   word-break: break-word;
 
   .fileNameWrapper {
@@ -73,21 +83,34 @@ $depmap-blue: #2b547e;
       padding-right: 10px;
     }
   }
+
+  // DownloadLink styles its button inline with `all: unset`, which removes
+  // the browser's focus ring. !important is needed to beat inline styles.
+  :global(.accept-terms-before-download):focus-visible {
+    outline: 2px solid $navy-primary !important;
+    outline-offset: 2px !important;
+  }
 }
 
-.datatypeBadges {
+.descriptionHeader {
+  display: flex;
+  align-items: center;
+}
+
+// FilesTable.tsx renders tags with these class names.
+.tagBadges {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
 }
 
-.datatypeBadge {
-  font-size: 11.5px;
-  font-weight: 600;
-  color: $depmap-navy;
-  background-color: rgba(43, 84, 126, 0.1);
+.tagBadge {
+  font-size: 13px;
+  font-weight: 700;
+  color: $navy-primary;
+  background-color: $navy-tag-bg;
   padding: 2px 8px;
-  border-radius: 999px;
+  border-radius: 0;
   white-space: nowrap;
 }
 
@@ -108,37 +131,37 @@ $depmap-blue: #2b547e;
 .downloadButton {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 6px 12px;
-  font-size: 12.5px;
-  font-weight: 600;
+  gap: 6px;
+  height: 36px;
+  padding: 0 16px;
+  font-size: 15px;
+  font-weight: 700;
   color: #ffffff;
-  background-color: $depmap-blue;
-  border-radius: 6px;
+  background-color: $navy-primary;
+  border-radius: 0;
+  box-shadow: none;
   text-decoration: none;
-  box-shadow: 0 1px 2px rgba(43, 84, 126, 0.25);
-  transition: background-color 0.15s ease;
 
   &:hover {
-    background-color: darken($depmap-blue, 7%);
+    background-color: $navy-dark;
     color: #ffffff;
     text-decoration: none;
   }
 }
 
 .placeholderDash {
-  color: #94a3b8;
+  color: $text-subtle;
 }
 
 .unavailableText {
-  font-size: 12.5px;
-  color: #94a3b8;
+  font-size: 15px;
+  color: $text-subtle;
   font-style: italic;
 }
 
 .descriptionText {
   margin: 0;
-  font-size: 14px;
+  font-size: 16px;
 
   p:first-child,
   ul:first-child,
@@ -178,22 +201,20 @@ $depmap-blue: #2b547e;
   align-items: center;
   gap: 4px;
   padding: 2px 8px;
-  font-size: 11.5px;
-  font-weight: 600;
-  color: $depmap-blue;
-  background-color: #f1f5f9;
-  border: 1px solid #e2e8f0;
-  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 700;
+  color: $navy-primary;
+  background-color: #ffffff;
+  border: 1px solid $navy-primary;
+  border-radius: 0;
   cursor: pointer;
-  transition: background-color 0.15s ease, border-color 0.15s ease;
 
   &:hover {
-    background-color: #e2e8f0;
-    border-color: #cbd5e1;
+    background-color: $tint-bg;
   }
 
   :global(.glyphicon) {
-    font-size: 9px;
+    font-size: 10px;
     transition: transform 0.15s ease;
   }
 }
@@ -209,9 +230,24 @@ $depmap-blue: #2b547e;
   flex-wrap: wrap;
 }
 
-.highlightedRow {
-  background-color: #eef4fb;
-  box-shadow: inset 3px 0 0 #2b547e;
+// Rows are keyboard-navigable (Up/Down arrows) and clickable to select.
+.filesTable tbody tr.selectableRow {
+  cursor: pointer;
+
+  &:focus {
+    outline: none;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $navy-primary;
+    outline-offset: -2px;
+  }
+}
+
+// The selected row, also the file named in the URL's `filename` param.
+.filesTable tbody tr.highlightedRow {
+  background-color: #dde2f0;
+  box-shadow: inset 3px 0 0 $navy-primary;
   transition: background-color 0.25s ease;
 }
 
@@ -225,26 +261,22 @@ $depmap-blue: #2b547e;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: 36px;
+  height: 36px;
   padding: 0;
-  color: #475569;
-  background-color: transparent;
-  border: 1px solid transparent;
-  border-radius: 6px;
+  color: $navy-primary;
+  background-color: #ffffff;
+  border: 1px solid $navy-primary;
+  border-radius: 0;
   cursor: pointer;
-  transition: color 0.15s ease, background-color 0.15s ease,
-    border-color 0.15s ease;
 
   &:hover {
-    color: #2b547e;
-    background-color: #eef4fb;
-    border-color: #c5d4e6;
+    background-color: $tint-bg;
   }
 
   &.copyLinkButtonCopied {
     color: #15803d;
     background-color: #dcfce7;
-    border-color: #86efac;
+    border-color: #15803d;
   }
 }
