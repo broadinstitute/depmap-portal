@@ -66,6 +66,7 @@ def _upload_flat_table(
     indices=None,
     taiga_id=None,
     metadata=None,
+    description=None,
     file_md5_override=None,
     filename_suffix="",
 ):
@@ -83,6 +84,7 @@ def _upload_flat_table(
     body = {
         "given_id": given_id,
         "name": name,
+        "description": description,
         "file_ids": file_ids,
         "file_md5": file_md5_override or expected_md5,
         "file_format": "parquet",
@@ -109,9 +111,11 @@ class TestScenarios:
             given_id="lifecycle_table",
             taiga_id="taiga-123.1",
             metadata={"source": "unit-test"},
+            description="A table for testing",
         )
         assert_task_success(response)
         result = response.json()["result"]
+        assert result["description"] == "A table for testing"
         assert result["row_count"] == 4
         assert result["given_id"] == "lifecycle_table"
         flat_table_id = result["flat_table_id"]
@@ -123,6 +127,7 @@ class TestScenarios:
         assert_status_ok(by_given_id)
         assert by_uuid.json() == by_given_id.json()
         assert by_uuid.json()["columns"] == DEFAULT_COLUMNS
+        assert by_uuid.json()["description"] == "A table for testing"
 
         # list omits "columns" (null) by default to keep the payload small
         listing = client.get("/flattables", headers=ADMIN_HEADERS)
@@ -130,6 +135,7 @@ class TestScenarios:
         summaries = {t["flat_table_id"]: t for t in listing.json()}
         assert flat_table_id in summaries
         assert summaries[flat_table_id]["columns"] is None
+        assert summaries[flat_table_id]["description"] == "A table for testing"
         assert summaries[flat_table_id]["indices"] == [["category"]]
 
         # include=all adds "columns" to each summary
@@ -192,6 +198,25 @@ class TestScenarios:
         assert patched.json()["name"] == "Renamed table"
         confirm = client.get(f"/flattable/{flat_table_id}", headers=ADMIN_HEADERS)
         assert confirm.json()["name"] == "Renamed table"
+        # omitting description leaves it alone
+        assert confirm.json()["description"] == "A table for testing"
+
+        # PATCH description, then clear it with an explicit null
+        patched = client.patch(
+            f"/flattable/{flat_table_id}",
+            json={"description": "Updated"},
+            headers=ADMIN_HEADERS,
+        )
+        assert_status_ok(patched)
+        assert patched.json()["description"] == "Updated"
+        assert patched.json()["name"] == "Renamed table"
+        patched = client.patch(
+            f"/flattable/{flat_table_id}",
+            json={"description": None},
+            headers=ADMIN_HEADERS,
+        )
+        assert_status_ok(patched)
+        assert patched.json()["description"] is None
 
         # DELETE removes the row and the underlying sqlite file
         from breadbox.crud import flat_table as flat_table_crud

@@ -30,6 +30,7 @@ class FlatTable(Base, UUIDMixin):
 
     given_id: Mapped[Optional[str]] = mapped_column(String, unique=True, nullable=True)
     name: Mapped[str] = mapped_column(String, nullable=False)
+    description: Mapped[Optional[str]] = mapped_column(String, nullable=True)
 
     # relative path, rooted at settings.filestore_location, to the sqlite file containing
     # the actual row data (table name "data" within that file)
@@ -40,9 +41,7 @@ class FlatTable(Base, UUIDMixin):
     # sets of columns (by given_id) which have a SQLite index built on them, as set at
     # creation time via FlatTableCreateParams.indices. Stored purely so it can be read back
     # (e.g. by callers doing declarative management); not consulted by any query logic.
-    indices: Mapped[List[List[str]]] = mapped_column(
-        JSON, nullable=False, default=list
-    )
+    indices: Mapped[List[List[str]]] = mapped_column(JSON, nullable=False, default=list)
 
     taiga_id: Mapped[Optional[str]] = mapped_column(String, nullable=True)
 
