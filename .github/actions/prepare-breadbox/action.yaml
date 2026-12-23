@@ -10,7 +10,7 @@ runs:
       id: setup-python
       uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
       with:
-        python-version: "3.12"
+        python-version: "3.13"
 
     - name: "Compute poetry cache dir"
       id: "poetry-cachedir"
@@ -23,7 +23,7 @@ runs:
     - name: "Install and configure Poetry"
       shell: bash
       run: |
-        pipx install --python "${{ steps.setup-python.outputs.python-path }}" poetry==1.8.2
+        pipx install --python "${{ steps.setup-python.outputs.python-path }}" poetry==2.2.1
         poetry config virtualenvs.create true
         poetry config virtualenvs.in-project true
 

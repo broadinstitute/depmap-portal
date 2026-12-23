@@ -6,14 +6,14 @@ authors = ["Jessica Cheng <jcheng@broadinstitute.org>"]
 packages = [{include = "breadbox"}]
 
 [tool.poetry.dependencies]
-python = "^3.9"
+python = "^3.13"
 fastapi = "0.115.12"
-pandas = ">=2.2.0"
+pandas = ">=2.2.0,<3"
 h5py = "^3.5.0"
 python-dotenv = "^0.21.0"
 alembic = "^1.8.1"
 pre-commit = ">=3.7.0"
-scipy = ">=1.11.0"
+scipy = ">=1.14.1"
 celery = "^5.4.0"
 redis = "^4.5.0"
 pytest = "^7.2.0"
@@ -27,13 +27,13 @@ SQLAlchemy= "^2.0.40"
 factory-boy = "^3.3.0"
 google-cloud-error-reporting = "^1.10.0"
 itsdangerous = "^2.1.2"
-pandera = "^0.18.3"
+pandera = ">=0.20.4"
 bpython = "^0.24"
 pydantic-settings = "^2.2.1"
 fastparquet = "^2024.5.0"
 sqlitedict="^2.1.0"
 google-cloud-storage = "^3.1.0"
-packed-cor-tables = {version = "^0.2.0", source = "public-python"}
+packed-cor-tables = {version = "^0.3.0", source = "public-python"}
 orjson = "^3.10.16"
 pypatch-and-run = {version = "^1.0.2", source = "public-python"}
 python-multipart = "^0.0.20" # fastapi 0.115.12 needs this

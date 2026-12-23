@@ -6,7 +6,6 @@ import numpy as np
 from typing import List, Optional
 from breadbox.crud.dimension_ids import get_dimension_type_label_mapping_df
 import pandas as pd
-from numpy.array_api import float64
 
 from breadbox.depmap_compute_embed.slice import SliceQuery
 from breadbox.db.session import SessionWithUser

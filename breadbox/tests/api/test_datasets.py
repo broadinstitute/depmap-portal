@@ -1644,7 +1644,7 @@ class TestPatch:
         # Test tabular dataset
         tabular_data_file = factories.tabular_csv_data_file(
             cols=["depmap_id", "attr1"],
-            row_values=[["ACH-1", 1.0,], ["ACH-3", np.NaN],],
+            row_values=[["ACH-1", 1.0,], ["ACH-3", np.nan],],
         )
         tabular_file_ids, tabular_hash = upload_and_get_file_ids(
             client, tabular_data_file
@@ -1735,7 +1735,7 @@ class TestPatch:
         admin_headers = {"X-Forwarded-Email": admin_user}
         tabular_data_file = factories.tabular_csv_data_file(
             cols=["depmap_id", "attr1"],
-            row_values=[["ACH-1", 1.0,], ["ACH-3", np.NaN],],
+            row_values=[["ACH-1", 1.0,], ["ACH-3", np.nan],],
         )
         tabular_file_ids, tabular_hash = upload_and_get_file_ids(
             client, tabular_data_file
